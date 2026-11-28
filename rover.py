@@ -6,3 +6,6 @@ class Rover:
 
     def rotate_left(self):
         self.orientation = "W"
+
+    def rotate_right(self):
+        self.orientation = "E"
