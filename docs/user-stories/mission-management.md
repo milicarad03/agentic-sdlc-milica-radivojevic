@@ -259,10 +259,14 @@ test coverage risk; Ch. 8 — "Development and testing tools such as pytest may 
 introducing runtime dependencies"; `Dockerfile` CMD and `.github/workflows/ci.yml`
 `Run tests inside Docker` step.*
 
-**⚠ Module 5 prerequisite — blocked until `tests/` directory exists.**
-The `tests/` directory does not exist in the repository as of the end of Module 4. This
-scenario cannot pass until Module 5 creates the directory and writes at least one test.
-Do not mark this scenario as passing based on story documentation alone.
+**Module 4 status — blocked:** The `tests/` directory did not exist at the end of Module 4.
+This scenario could not pass at that stage.
+
+**Module 5 status — verified passed:** During Module 5, the `tests/` directory was created
+and pytest tests were implemented under `tests/test_mission_be_002_2.py`. The Docker CI
+pipeline (`build-and-test` job, run ID 46171607891) executed the `Run tests inside Docker`
+step successfully on branch `feature/rover-move-forward`, with all tests passing and the
+job completing with status `success`. This scenario is now satisfied.
 
 ---
 
@@ -346,7 +350,7 @@ Do not mark this scenario as passing based on story documentation alone.
 | MISSION-BE-004.2-S1 | Chapter 6 — Blocked Forward Movement; ADR-002 |
 | MISSION-INFRA-004.1-S1 | ADR-001 — local Python CLI execution |
 | MISSION-INFRA-004.1-S2 | ADR-001; TC-2 (Ch. 2); `Dockerfile` (Module 4) — Docker image build |
-| MISSION-INFRA-004.1-S3 | QS-T1, QS-T2, QS-T3; RISK-005; Ch. 8; `Dockerfile` CMD; `ci.yml` — ⚠ blocked: `tests/` does not yet exist |
+| MISSION-INFRA-004.1-S3 | QS-T1, QS-T2, QS-T3; RISK-005; Ch. 8; `Dockerfile` CMD; `ci.yml` — ✅ verified passed (Module 5): `tests/` created, Docker CI `Run tests inside Docker` step passed (run 46171607891) |
 | MISSION-INFRA-004.2-S1 | Chapter 5 — Map; ADR-001 |
 | MISSION-INFRA-004.3-S1 | Chapter 1 — Quality Goal 5 |
 
@@ -368,9 +372,13 @@ The application must remain consistent with ADR-001 and ADR-002.
 
 ## Implementation Status
 
-**Requirements only — not implemented.**
+**Module 3 status — requirements documented, not implemented at that stage.**
 
-Implementation and automated testing will be handled in later modules.
+**Module 5 status — partially verified.**
+
+The shared Docker infrastructure has been verified through GitHub Actions CI (run `46171607891`). The Docker test execution step completed successfully.
+
+However, this does not mean that all application scenarios belonging to `MISSION-STORY-004` have been implemented. The story remains partially completed.
 
 This is one of the two core stories selected for Module 3. The remaining supporting stories are deferred to the final project.
 
@@ -689,7 +697,8 @@ Two concerns are distinguished, consistent with ADR-001 and TC-2:
 - **Test execution:** pytest runs inside a Docker container (`python:3.12-slim`) built from
   the repository's `Dockerfile`. The Docker image build is verified by
   `MISSION-INFRA-004.1-S2`. pytest discovery and execution inside the container are
-  specified in `MISSION-INFRA-004.1-S3` (blocked until Module 5 creates `tests/`).
+  specified in `MISSION-INFRA-004.1-S3` (verified passed in Module 5: `tests/` directory
+  created, Docker CI pipeline confirmed all tests passing).
 
 No separate scenario is defined here; doing so would duplicate requirements already specified
 and traceable in those sub-stories.
@@ -785,7 +794,7 @@ exits."*
 
 | Concern | Approach |
 |---------|----------|
-| Deployment / execution | Shared with MISSION-INFRA-004.1 — application: local Python CLI (S1); tests: Docker container (S2 image build, S3 pytest execution ⚠ blocked) |
+| Deployment / execution | Shared with MISSION-INFRA-004.1 — application: local Python CLI (S1); tests: Docker container (S2 image build, S3 pytest execution ✅ verified passed in Module 5) |
 | Data store / state | In-memory rover position and orientation — MISSION-INFRA-002.2 |
 | Event handling | Not applicable — synchronous, single-process execution |
 | Monitoring / observability | Local standard output — MISSION-INFRA-002.4 |
@@ -806,7 +815,7 @@ exits."*
 | MISSION-BE-002.3-S1 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C2 |
 | MISSION-BE-002.3-S2 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C3 |
 | MISSION-BE-002.4-S1 | MISSION-BE-002.4 | Ch. 6 Scenario 4 steps 2–3; FR-6 (Ch. 1) |
-| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared reference to MISSION-INFRA-004.1-S1 (local Python execution), MISSION-INFRA-004.1-S2 (Docker image build), MISSION-INFRA-004.1-S3 (pytest in container, ⚠ blocked) — no independent scenario; ADR-001; TC-2; Ch. 7 |
+| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared reference to MISSION-INFRA-004.1-S1 (local Python execution), MISSION-INFRA-004.1-S2 (Docker image build), MISSION-INFRA-004.1-S3 (pytest in container, verified passed in Module 5) — no independent scenario; ADR-001; TC-2; Ch. 7 |
 | MISSION-INFRA-002.2-S1 | MISSION-INFRA-002.2 | Ch. 8 State Management; ADR-001; TC-3 (Ch. 2) |
 | MISSION-INFRA-002.4-S1 | MISSION-INFRA-002.4 | Ch. 10 QS-U1; Ch. 3; Ch. 7 |
 
@@ -837,9 +846,21 @@ affect this story and must not be resolved implicitly through its scenarios.
 
 ## Implementation Status
 
-**Requirements only — not implemented.**
+**Module 3 status — requirements documented, not implemented at that stage.**
 
-Implementation and automated testing will be handled in later modules.
+**Module 5 status — partially implemented and tested.**
+
+The `MISSION-BE-002.2-S1` move-forward scenario was implemented using the TDD/BDD multi-agent workflow.
+
+The RED-GREEN-REFACTOR cycle was followed, and the implementation was committed after the tests passed.
+
+Additional test coverage was introduced for continued command processing. All four tests passed successfully.
+
+The shared Docker test infrastructure was also verified through GitHub Actions CI.
+
+Earlier manual TDD work covered the `MISSION-BE-002.3-S1` left-rotation scenario.
+
+Not all scenarios belonging to `MISSION-STORY-002` have been implemented or verified. Therefore, the overall story remains partially completed.
 
 This is the second of two Core story bundles for Module 3. With this bundle, the Module 3
 Core documentation is complete.
