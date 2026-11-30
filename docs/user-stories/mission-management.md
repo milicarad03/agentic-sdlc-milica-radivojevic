@@ -513,8 +513,8 @@ sequence completes
 - The output correctly represents the rover's actual final state.
 - The output is produced before the process exits.
 
-**Open Decision:** OD-002 — The exact output format remains unspecified until the CLI
-input/output format is decided.
+**Resolved Decision:** [OD-002](../../architecture/11-risks-and-technical-debts.md#od-002-resolution)
+documents the approved CLI arguments and final output format.
 
 *Architecture reference: Ch. 10 QS-U1 — human-readable output; Ch. 3 — Output direction:
 Mars Rover System → User via CLI (stdout); FR-6 (Ch. 1) — report resulting position and
@@ -821,16 +821,16 @@ exits."*
 
 ---
 
-## Open Decisions and Assumptions
+## Decisions and Assumptions
 
-The following open decisions from
+The following decisions from
 [`../../architecture/11-risks-and-technical-debts.md`](../../architecture/11-risks-and-technical-debts.md)
-affect this story and must not be resolved implicitly through its scenarios.
+affect this story. Open decisions must not be resolved implicitly through its scenarios.
 
 | OD | Affects this story | Treatment |
 |----|-------------------|-----------|
 | OD-001 | MISSION-BE-002.2: grid boundary behavior when a move-forward would leave the grid | Scenarios use positions that do not reach a grid boundary; boundary behavior is not specified here |
-| OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Output described as "human-readable" without prescribing specific symbols or structure |
+| OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Resolved in the [architecture](../../architecture/11-risks-and-technical-debts.md#od-002-resolution): `Final position: (X, Y); orientation: D` |
 | OD-004 | Blocked-movement feedback during sequence execution | Specified in MISSION-FE-004.1 (MISSION-STORY-004); not re-specified here |
 | OD-005 | Error handling for invalid commands in the sequence | Out of scope; deferred to MISSION-STORY-005 |
 
@@ -848,19 +848,31 @@ affect this story and must not be resolved implicitly through its scenarios.
 
 **Module 3 status — requirements documented, not implemented at that stage.**
 
-**Module 5 status — partially implemented and tested.**
+**Module 5 status — `MISSION-STORY-002` implemented and tested end-to-end.**
 
-The `MISSION-BE-002.2-S1` move-forward scenario was implemented using the TDD/BDD multi-agent workflow.
+The [documented local CLI](../../README.md#run-the-mars-rover-locally) runs the
+mission and prints the final rover position and orientation. All three original
+acceptance scenarios are tested against the real CLI in separate subprocesses.
 
-The RED-GREEN-REFACTOR cycle was followed, and the implementation was committed after the tests passed.
+| Scenario ID | Status | Verification evidence |
+|---|---|---|
+| `MISSION-STORY-002-S1` | Implemented and tested | [Original acceptance tests](../../tests/test_mission_story_002.py): clear `FRF` route reports `(1, 1), E`. |
+| `MISSION-STORY-002-S2` | Implemented and tested | [Original acceptance tests](../../tests/test_mission_story_002.py): blocked `FRF` mission continues and reports `(1, 0), E`. |
+| `MISSION-STORY-002-S3` | Implemented and tested | [Original acceptance tests](../../tests/test_mission_story_002.py): blocked `FRFLF` mission reports `(1, 1), N`. |
+| `MISSION-BE-002.1-S1` | Implemented and tested | [Dispatch test](../../tests/test_mission_be_002_1.py) verifies that commands are dispatched exactly once and in submission order. |
+| `MISSION-BE-002.2-S1` | Implemented and tested | [Forward tests](../../tests/test_mission_be_002_2.py) verify an unblocked move and continuation to the next command. |
+| `MISSION-BE-002.3-S1`, `MISSION-BE-002.3-S2` | Implemented and tested | [Rotation tests](../../tests/test_mission_be_002_3.py) verify relative left and right turns without changing position. |
+| `MISSION-BE-002.4-S1` | Implemented and tested | [Final-state test](../../tests/test_mission_be_002_4.py) verifies the position and orientation returned after the full sequence. |
+| `MISSION-FE-002.1-S1` | Implemented and tested | [CLI output test](../../tests/test_mission_fe_002_1.py) verifies the exact OD-002 stdout format and actual final state. |
+| `MISSION-INFRA-004.1-S1` (shared via `MISSION-INFRA-002.1`) | Implemented and tested | [Local execution test](../../tests/test_mission_infra_004_1.py) verifies the real obstacle-avoidance workflow through the CLI entry point. |
+| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S3` (shared via `MISSION-INFRA-002.1`) | Verified in Docker | The image built successfully and pytest ran all 13 tests in the container. |
+| `MISSION-INFRA-002.2-S1` | Implemented; verified by tests and code inspection | The [original acceptance tests](../../tests/test_mission_story_002.py) verify accumulated state within each process; inspection confirms that state is process-local with no application persistence or network calls. |
+| `MISSION-INFRA-002.4-S1` | Implemented and tested | The [CLI output test](../../tests/test_mission_fe_002_1.py) and [subprocess acceptance tests](../../tests/test_mission_story_002.py) verify that the final state is observable on stdout without an external service. |
 
-Additional test coverage was introduced for continued command processing. All four tests passed successfully.
-
-The shared Docker test infrastructure was also verified through GitHub Actions CI.
-
-Earlier manual TDD work covered the `MISSION-BE-002.3-S1` left-rotation scenario.
-
-Not all scenarios belonging to `MISSION-STORY-002` have been implemented or verified. Therefore, the overall story remains partially completed.
+`MISSION-INFRA-002.3` remains not applicable. At implementation revision
+`a5bfa6e`, all 13 pytest tests passed locally and were reported passing in
+Docker. The earlier Module 5 GitHub Actions run is historical evidence for
+the shared Docker setup, not CI verification of this revision.
 
 This is the second of two Core story bundles for Module 3. With this bundle, the Module 3
 Core documentation is complete.
