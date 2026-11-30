@@ -20,7 +20,10 @@ def main():
     x, y = args.position
     rover = Rover(x, y, args.orientation)
     grid_map = Map(tuple(position) for position in args.obstacle or ())
-    MissionController(rover, grid_map).execute(args.commands)
+    final_x, final_y, orientation = MissionController(rover, grid_map).execute(
+        args.commands
+    )
+    print(f"Final position: ({final_x}, {final_y}); orientation: {orientation}")
 
 
 if __name__ == "__main__":

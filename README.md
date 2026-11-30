@@ -21,6 +21,11 @@ python mars_rover.py --position 0 0 --orientation N --commands FRF --obstacle 0 
 
 This starts the rover at `(0, 0)` facing North with an obstacle directly ahead.
 The first forward move is blocked, then the rover turns East and moves forward.
-The entry point runs the mission without printing the final state yet.
+The CLI prints the final state:
+
+```text
+Final position: (1, 0); orientation: E
+```
+
 See [OD-002](architecture/11-risks-and-technical-debts.md#od-002-resolution)
 for the argument format.
