@@ -4,7 +4,7 @@ class MissionController:
         self._map = grid_map
 
     def execute(self, commands):
-        """Process each command in submission order."""
+        """Run commands in order and return the final (x, y, orientation)."""
         for command in commands:
             if command == "F":
                 cx, cy = self._rover.candidate_position()
@@ -14,3 +14,5 @@ class MissionController:
                 self._rover.rotate_left()
             elif command == "R":
                 self._rover.rotate_right()
+
+        return self._rover.x, self._rover.y, self._rover.orientation
