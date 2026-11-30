@@ -9,7 +9,8 @@ class Rover:
         self.orientation = left_of[self.orientation]
 
     def rotate_right(self):
-        self.orientation = "E"
+        right_of = {"N": "E", "E": "S", "S": "W", "W": "N"}
+        self.orientation = right_of[self.orientation]
 
     def candidate_position(self):
         """Return the (x, y) position one step ahead without moving."""
