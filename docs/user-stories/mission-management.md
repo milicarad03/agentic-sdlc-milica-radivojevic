@@ -166,15 +166,22 @@
 
 ## Infrastructure Sub-Stories
 
-### MISSION-INFRA-004.1: Execute the System Locally
+### MISSION-INFRA-004.1: Execute the System Locally and Run Tests in Docker
 
 **Parent Story:** `MISSION-STORY-004`
 **Layer:** Infrastructure — Execution
-**Architecture Reference:** Chapter 9 — ADR-001
+**Architecture References:**
+- [`../../architecture/09-architecture-decisions.md`](../../architecture/09-architecture-decisions.md) — ADR-001 (single local Python process, no external services)
+- [`../../architecture/02-constraints.md`](../../architecture/02-constraints.md) — TC-2 (development and testing tools are separate from the application runtime)
+- [`../../architecture/10-quality-requirements.md`](../../architecture/10-quality-requirements.md) — QS-T1, QS-T2, QS-T3 (component-level testability); RISK-005 (test coverage)
+- `Dockerfile` and `requirements.txt` at repository root — Module 4 deliverables
+- `.github/workflows/ci.yml` — `build-and-test` job
 
 **AS A** developer
-**I WANT** the obstacle-avoidance functionality to run as part of the existing Python CLI application
-**SO THAT** the system can operate locally without external services.
+**I WANT** the Mars Rover application to run as a local Python CLI and its tests to execute
+inside a Docker container using pytest
+**SO THAT** the application has no external runtime dependencies and tests run in a
+reproducible environment on any machine and in CI.
 
 #### SCENARIO 1: Local Application Execution
 
@@ -192,6 +199,74 @@
 - No database server is required.
 - No external network service is required.
 - No additional application framework is required.
+
+*Architecture reference: ADR-001 — single local Python process, no external services.*
+
+---
+
+#### SCENARIO 2: Docker Image Builds Successfully With Dependencies Installed
+
+**Scenario ID:** `MISSION-INFRA-004.1-S2`
+
+**GIVEN**
+- Docker is available in the execution environment.
+- The repository root contains a `Dockerfile` based on `python:3.12-slim`.
+- The repository root contains a `requirements.txt` listing `pytest>=8,<10`.
+- The `.dockerignore` excludes `.git/`, `.venv/`, `__pycache__/`, and other non-essential paths.
+
+**WHEN**
+- The command `docker build -t kata-tests .` is executed from the repository root.
+
+**THEN**
+- Docker builds the image without errors.
+- The `pip install --no-cache-dir -r requirements.txt` step completes, installing pytest
+  into the image.
+- The image tagged `kata-tests` is available locally.
+- No application runtime dependencies beyond the Python standard library are installed,
+  consistent with TC-2.
+
+*Architecture reference: ADR-001 — no external runtime dependencies; TC-2 — testing tools
+are separate from the application runtime; `Dockerfile` (Module 4).*
+
+**Module 4 status:** This scenario is verifiable now. The `Dockerfile` and `requirements.txt`
+exist and the image builds.
+
+---
+
+#### SCENARIO 3: pytest Discovers and Executes Tests Inside the Docker Container
+
+**Scenario ID:** `MISSION-INFRA-004.1-S3`
+
+**GIVEN**
+- The Docker image `kata-tests` has been built successfully (see MISSION-INFRA-004.1-S2).
+- A `tests/` directory exists in the repository containing at least one pytest-discoverable
+  test file (a file named `test_*.py` or `*_test.py`).
+- The project structure allows pytest to discover tests via `pytest tests/ -v --tb=short`
+  as configured in the `Dockerfile` CMD.
+
+**WHEN**
+- The command `docker run --rm kata-tests` is executed.
+
+**THEN**
+- pytest starts inside the container.
+- pytest discovers one or more test files under `tests/`.
+- All discovered tests execute and produce a result reported on standard output.
+- The container exits with code 0 if all tests pass, or a non-zero code if any test fails.
+- No network connection, database, or external service is required.
+
+*Architecture reference: QS-T1, QS-T2, QS-T3 — component-level testability; RISK-005 —
+test coverage risk; Ch. 8 — "Development and testing tools such as pytest may be used without
+introducing runtime dependencies"; `Dockerfile` CMD and `.github/workflows/ci.yml`
+`Run tests inside Docker` step.*
+
+**Module 4 status — blocked:** The `tests/` directory did not exist at the end of Module 4.
+This scenario could not pass at that stage.
+
+**Module 5 status — verified passed:** During Module 5, the `tests/` directory was created
+and pytest tests were implemented under `tests/test_mission_be_002_2.py`. The Docker CI
+pipeline (`build-and-test` job, run ID 46171607891) executed the `Run tests inside Docker`
+step successfully on branch `feature/rover-move-forward`, with all tests passing and the
+job completing with status `success`. This scenario is now satisfied.
 
 ---
 
@@ -256,7 +331,7 @@
 
 | Concern | Approach |
 |---|---|
-| Deployment | Local Python CLI |
+| Deployment / execution | Application: local Python CLI, no external services (MISSION-INFRA-004.1-S1); Tests: Docker container via `docker build` / `docker run --rm kata-tests` (MISSION-INFRA-004.1-S2, S3) |
 | Data Store | In-memory obstacle collection |
 | Event Handling | Not applicable — synchronous command processing |
 | Monitoring | Local CLI feedback |
@@ -273,7 +348,9 @@
 | MISSION-FE-004.1-S1 | Chapter 1 — Quality Goal 5 |
 | MISSION-BE-004.1-S1 | Chapter 5 — Component Interactions; Chapter 6 — Runtime Invariants |
 | MISSION-BE-004.2-S1 | Chapter 6 — Blocked Forward Movement; ADR-002 |
-| MISSION-INFRA-004.1-S1 | ADR-001 |
+| MISSION-INFRA-004.1-S1 | ADR-001 — local Python CLI execution |
+| MISSION-INFRA-004.1-S2 | ADR-001; TC-2 (Ch. 2); `Dockerfile` (Module 4) — Docker image build |
+| MISSION-INFRA-004.1-S3 | QS-T1, QS-T2, QS-T3; RISK-005; Ch. 8; `Dockerfile` CMD; `ci.yml` — ✅ verified passed (Module 5): `tests/` created, Docker CI `Run tests inside Docker` step passed (run 46171607891) |
 | MISSION-INFRA-004.2-S1 | Chapter 5 — Map; ADR-001 |
 | MISSION-INFRA-004.3-S1 | Chapter 1 — Quality Goal 5 |
 
@@ -295,9 +372,13 @@ The application must remain consistent with ADR-001 and ADR-002.
 
 ## Implementation Status
 
-**Requirements only — not implemented.**
+**Module 3 status — requirements documented, not implemented at that stage.**
 
-Implementation and automated testing will be handled in later modules.
+**Module 5 status — partially verified.**
+
+The shared Docker infrastructure has been verified through GitHub Actions CI (run `46171607891`). The Docker test execution step completed successfully.
+
+However, this does not mean that all application scenarios belonging to `MISSION-STORY-004` have been implemented. The story remains partially completed.
 
 This is one of the two core stories selected for Module 3. The remaining supporting stories are deferred to the final project.
 
@@ -432,8 +513,8 @@ sequence completes
 - The output correctly represents the rover's actual final state.
 - The output is produced before the process exits.
 
-**Open Decision:** OD-002 — The exact output format remains unspecified until the CLI
-input/output format is decided.
+**Resolved Decision:** [OD-002](../../architecture/11-risks-and-technical-debts.md#od-002-resolution)
+documents the approved CLI arguments and final output format.
 
 *Architecture reference: Ch. 10 QS-U1 — human-readable output; Ch. 3 — Output direction:
 Mars Rover System → User via CLI (stdout); FR-6 (Ch. 1) — report resulting position and
@@ -600,18 +681,27 @@ ends.*
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Infrastructure — Deployment / Execution
-**Architecture Reference:** [`../../architecture/07-deployment-view.md`](../../architecture/07-deployment-view.md) — Runtime Environment; [`../../architecture/09-architecture-decisions.md`](../../architecture/09-architecture-decisions.md) — ADR-001
+**Architecture References:** [`../../architecture/07-deployment-view.md`](../../architecture/07-deployment-view.md) — Runtime Environment; [`../../architecture/09-architecture-decisions.md`](../../architecture/09-architecture-decisions.md) — ADR-001; [`../../architecture/02-constraints.md`](../../architecture/02-constraints.md) — TC-2
 
 **Shared infrastructure reference — not an independent sub-story.**
 
 This entry records that the deployment and execution concern for MISSION-STORY-002 is covered
 by `MISSION-INFRA-004.1`, the canonical infrastructure sub-story defined in the
-MISSION-STORY-004 bundle. The execution environment is identical: a single local Python
-process, no external services, no additional packages beyond the standard library.
+MISSION-STORY-004 bundle.
 
-The canonical acceptance scenario is `MISSION-INFRA-004.1-S1`. No separate scenario is
-defined here; doing so would duplicate requirements already specified and traceable in that
-sub-story.
+Two concerns are distinguished, consistent with ADR-001 and TC-2:
+
+- **Application runtime:** the Mars Rover application runs as a single local Python process
+  with no external services and no application-level dependencies beyond the standard
+  library. This is captured in `MISSION-INFRA-004.1-S1`.
+- **Test execution:** pytest runs inside a Docker container (`python:3.12-slim`) built from
+  the repository's `Dockerfile`. The Docker image build is verified by
+  `MISSION-INFRA-004.1-S2`. pytest discovery and execution inside the container are
+  specified in `MISSION-INFRA-004.1-S3` (verified passed in Module 5: `tests/` directory
+  created, Docker CI pipeline confirmed all tests passing).
+
+No separate scenario is defined here; doing so would duplicate requirements already specified
+and traceable in those sub-stories.
 
 ---
 
@@ -704,7 +794,7 @@ exits."*
 
 | Concern | Approach |
 |---------|----------|
-| Deployment / execution | Shared with MISSION-INFRA-004.1 — local Python CLI process, no external services |
+| Deployment / execution | Shared with MISSION-INFRA-004.1 — application: local Python CLI (S1); tests: Docker container (S2 image build, S3 pytest execution ✅ verified passed in Module 5) |
 | Data store / state | In-memory rover position and orientation — MISSION-INFRA-002.2 |
 | Event handling | Not applicable — synchronous, single-process execution |
 | Monitoring / observability | Local standard output — MISSION-INFRA-002.4 |
@@ -725,22 +815,22 @@ exits."*
 | MISSION-BE-002.3-S1 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C2 |
 | MISSION-BE-002.3-S2 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C3 |
 | MISSION-BE-002.4-S1 | MISSION-BE-002.4 | Ch. 6 Scenario 4 steps 2–3; FR-6 (Ch. 1) |
-| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared reference to MISSION-INFRA-004.1-S1 — no independent scenario; ADR-001; Ch. 7 |
+| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared reference to MISSION-INFRA-004.1-S1 (local Python execution), MISSION-INFRA-004.1-S2 (Docker image build), MISSION-INFRA-004.1-S3 (pytest in container, verified passed in Module 5) — no independent scenario; ADR-001; TC-2; Ch. 7 |
 | MISSION-INFRA-002.2-S1 | MISSION-INFRA-002.2 | Ch. 8 State Management; ADR-001; TC-3 (Ch. 2) |
 | MISSION-INFRA-002.4-S1 | MISSION-INFRA-002.4 | Ch. 10 QS-U1; Ch. 3; Ch. 7 |
 
 ---
 
-## Open Decisions and Assumptions
+## Decisions and Assumptions
 
-The following open decisions from
+The following decisions from
 [`../../architecture/11-risks-and-technical-debts.md`](../../architecture/11-risks-and-technical-debts.md)
-affect this story and must not be resolved implicitly through its scenarios.
+affect this story. Open decisions must not be resolved implicitly through its scenarios.
 
 | OD | Affects this story | Treatment |
 |----|-------------------|-----------|
 | OD-001 | MISSION-BE-002.2: grid boundary behavior when a move-forward would leave the grid | Scenarios use positions that do not reach a grid boundary; boundary behavior is not specified here |
-| OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Output described as "human-readable" without prescribing specific symbols or structure |
+| OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Resolved in the [architecture](../../architecture/11-risks-and-technical-debts.md#od-002-resolution): `Final position: (X, Y); orientation: D` |
 | OD-004 | Blocked-movement feedback during sequence execution | Specified in MISSION-FE-004.1 (MISSION-STORY-004); not re-specified here |
 | OD-005 | Error handling for invalid commands in the sequence | Out of scope; deferred to MISSION-STORY-005 |
 
@@ -756,9 +846,33 @@ affect this story and must not be resolved implicitly through its scenarios.
 
 ## Implementation Status
 
-**Requirements only — not implemented.**
+**Module 3 status — requirements documented, not implemented at that stage.**
 
-Implementation and automated testing will be handled in later modules.
+**Module 5 status — `MISSION-STORY-002` implemented and tested end-to-end.**
+
+The [documented local CLI](../../README.md#run-the-mars-rover-locally) runs the
+mission and prints the final rover position and orientation. All three original
+acceptance scenarios are tested against the real CLI in separate subprocesses.
+
+| Scenario ID | Status | Verification evidence |
+|---|---|---|
+| `MISSION-STORY-002-S1` | Implemented and tested | [Original acceptance tests](../../tests/test_mission_story_002.py): clear `FRF` route reports `(1, 1), E`. |
+| `MISSION-STORY-002-S2` | Implemented and tested | [Original acceptance tests](../../tests/test_mission_story_002.py): blocked `FRF` mission continues and reports `(1, 0), E`. |
+| `MISSION-STORY-002-S3` | Implemented and tested | [Original acceptance tests](../../tests/test_mission_story_002.py): blocked `FRFLF` mission reports `(1, 1), N`. |
+| `MISSION-BE-002.1-S1` | Implemented and tested | [Dispatch test](../../tests/test_mission_be_002_1.py) verifies that commands are dispatched exactly once and in submission order. |
+| `MISSION-BE-002.2-S1` | Implemented and tested | [Forward tests](../../tests/test_mission_be_002_2.py) verify an unblocked move and continuation to the next command. |
+| `MISSION-BE-002.3-S1`, `MISSION-BE-002.3-S2` | Implemented and tested | [Rotation tests](../../tests/test_mission_be_002_3.py) verify relative left and right turns without changing position. |
+| `MISSION-BE-002.4-S1` | Implemented and tested | [Final-state test](../../tests/test_mission_be_002_4.py) verifies the position and orientation returned after the full sequence. |
+| `MISSION-FE-002.1-S1` | Implemented and tested | [CLI output test](../../tests/test_mission_fe_002_1.py) verifies the exact OD-002 stdout format and actual final state. |
+| `MISSION-INFRA-004.1-S1` (shared via `MISSION-INFRA-002.1`) | Implemented and tested | [Local execution test](../../tests/test_mission_infra_004_1.py) verifies the real obstacle-avoidance workflow through the CLI entry point. |
+| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S3` (shared via `MISSION-INFRA-002.1`) | Verified in Docker | The image built successfully and pytest ran all 13 tests in the container. |
+| `MISSION-INFRA-002.2-S1` | Implemented; verified by tests and code inspection | The [original acceptance tests](../../tests/test_mission_story_002.py) verify accumulated state within each process; inspection confirms that state is process-local with no application persistence or network calls. |
+| `MISSION-INFRA-002.4-S1` | Implemented and tested | The [CLI output test](../../tests/test_mission_fe_002_1.py) and [subprocess acceptance tests](../../tests/test_mission_story_002.py) verify that the final state is observable on stdout without an external service. |
+
+`MISSION-INFRA-002.3` remains not applicable. At implementation revision
+`a5bfa6e`, all 13 pytest tests passed locally and were reported passing in
+Docker. The earlier Module 5 GitHub Actions run is historical evidence for
+the shared Docker setup, not CI verification of this revision.
 
 This is the second of two Core story bundles for Module 3. With this bundle, the Module 3
 Core documentation is complete.
