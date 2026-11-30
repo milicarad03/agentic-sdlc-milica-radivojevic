@@ -5,7 +5,8 @@ class Rover:
         self.orientation = orientation
 
     def rotate_left(self):
-        self.orientation = "W"
+        left_of = {"N": "W", "W": "S", "S": "E", "E": "N"}
+        self.orientation = left_of[self.orientation]
 
     def rotate_right(self):
         self.orientation = "E"
