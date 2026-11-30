@@ -166,41 +166,55 @@
 
 ## Infrastructure Sub-Stories
 
-### MISSION-INFRA-004.1: Execute the System Locally and Run Tests in Docker
+### MISSION-INFRA-004.1: Build the Image and Run the CLI and pytest in Local Docker
 
 **Parent Story:** `MISSION-STORY-004`
 **Layer:** Infrastructure — Execution
 **Architecture References:**
-- [`../../architecture/09-architecture-decisions.md`](../../architecture/09-architecture-decisions.md) — ADR-001 (single local Python process, no external services)
-- [`../../architecture/02-constraints.md`](../../architecture/02-constraints.md) — TC-2 (development and testing tools are separate from the application runtime)
-- [`../../architecture/10-quality-requirements.md`](../../architecture/10-quality-requirements.md) — QS-T1, QS-T2, QS-T3 (component-level testability); RISK-005 (test coverage)
-- `Dockerfile` and `requirements.txt` at repository root — Module 4 deliverables
-- `.github/workflows/ci.yml` — `build-and-test` job
+- [Deployment View — Runtime Environment](../../architecture/07-deployment-view.md#runtime-environment) and [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) — single local Python CLI with in-memory state and no external runtime services
+- [Technical Constraints](../../architecture/02-constraints.md#technical-constraints) — TC-2 (testing tools are not application runtime dependencies), TC-3 (in-memory state), TC-4 (single local process, no network communication)
+- [Quality Scenarios — Testability](../../architecture/10-quality-requirements.md#testability) — QS-T1, QS-T2, QS-T3; [RISK-005](../../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage) — test coverage
+- [Dockerfile](../../Dockerfile), [requirements.txt](../../requirements.txt), and [CI workflow](../../.github/workflows/ci.yml) — existing image, test dependencies, and `build-and-test` job
+
+**Module 6 deployment requirement (Issue #13):** Local Docker is mandatory for deployment
+verification, including a direct CLI run. The existing Deployment View does not require
+Docker; Module 6 adds a packaging and execution requirement without changing ADR-001 or the
+single-process CLI architecture. No HTTP interface, AWS or other cloud infrastructure,
+database, or external runtime service is introduced.
 
 **AS A** developer
-**I WANT** the Mars Rover application to run as a local Python CLI and its tests to execute
-inside a Docker container using pytest
-**SO THAT** the application has no external runtime dependencies and tests run in a
-reproducible environment on any machine and in CI.
+**I WANT** to build the image locally and run the Mars Rover CLI and pytest separately inside Docker
+**SO THAT** I can verify the application and its tests in the same reproducible environment
+without adding application runtime dependencies.
 
-#### SCENARIO 1: Local Application Execution
+#### SCENARIO 1: Run the Mars Rover CLI Directly Inside Local Docker
 
 **Scenario ID:** `MISSION-INFRA-004.1-S1`
 
 **GIVEN**
-- Python is installed locally.
-- The Mars Rover application has been implemented.
+- The `kata-tests` image was built locally in `MISSION-INFRA-004.1-S2`.
+- The rover starts at `(0, 0)` facing North, with an obstacle at `(0, 1)`, and the command
+  sequence is `FRF`.
 
 **WHEN**
-- The application is started using its documented execution command.
+- The developer runs:
+  ```sh
+  docker run --rm --network none kata-tests python mars_rover.py --position 0 0 --orientation N --commands FRF --obstacle 0 1
+  ```
 
 **THEN**
-- The application can execute the obstacle-avoidance workflow locally.
-- No database server is required.
-- No external network service is required.
-- No additional application framework is required.
+- Docker runs the CLI instead of the image's default pytest command, with container
+  networking disabled.
+- The CLI skips the blocked move, completes the sequence, and prints
+  `Final position: (1, 0); orientation: E` to standard output.
+- The container exits with code `0` without requiring HTTP, a database, an external service,
+  or an application framework.
 
-*Architecture reference: ADR-001 — single local Python process, no external services.*
+*Architecture references: [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state),
+[ADR-002](../../architecture/09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement),
+[OD-002 Resolution](../../architecture/11-risks-and-technical-debts.md#od-002-resolution),
+and [Correctness — QS-C6](../../architecture/10-quality-requirements.md#correctness).
+The Docker invocation uses the existing [Dockerfile](../../Dockerfile).*
 
 ---
 
@@ -209,7 +223,7 @@ reproducible environment on any machine and in CI.
 **Scenario ID:** `MISSION-INFRA-004.1-S2`
 
 **GIVEN**
-- Docker is available in the execution environment.
+- Docker is installed and its daemon is accessible locally.
 - The repository root contains a `Dockerfile` based on `python:3.12-slim`.
 - The repository root contains a `requirements.txt` listing `pytest>=8,<10`.
 - The `.dockerignore` excludes `.git/`, `.venv/`, `__pycache__/`, and other non-essential paths.
@@ -218,18 +232,19 @@ reproducible environment on any machine and in CI.
 - The command `docker build -t kata-tests .` is executed from the repository root.
 
 **THEN**
-- Docker builds the image without errors.
+- The Docker build exits with code `0`.
 - The `pip install --no-cache-dir -r requirements.txt` step completes, installing pytest
   into the image.
 - The image tagged `kata-tests` is available locally.
-- No application runtime dependencies beyond the Python standard library are installed,
+- pytest is installed for testing only; the CLI requires no third-party runtime dependencies,
   consistent with TC-2.
 
-*Architecture reference: ADR-001 — no external runtime dependencies; TC-2 — testing tools
-are separate from the application runtime; `Dockerfile` (Module 4).*
+*Architecture references: [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state)
+and [TC-2](../../architecture/02-constraints.md#technical-constraints) distinguish application
+runtime from testing tools. The [Dockerfile](../../Dockerfile) defines the build.*
 
-**Module 4 status:** This scenario is verifiable now. The `Dockerfile` and `requirements.txt`
-exist and the image builds.
+**Historical evidence:** Module 5 CI run `46171607891` built the Docker image. This is not
+verification of the Module 6 working tree.
 
 ---
 
@@ -239,34 +254,35 @@ exist and the image builds.
 
 **GIVEN**
 - The Docker image `kata-tests` has been built successfully (see MISSION-INFRA-004.1-S2).
-- A `tests/` directory exists in the repository containing at least one pytest-discoverable
-  test file (a file named `test_*.py` or `*_test.py`).
-- The project structure allows pytest to discover tests via `pytest tests/ -v --tb=short`
-  as configured in the `Dockerfile` CMD.
+- The image contains `tests/` with at least one pytest-discoverable test file
+  (a file named `test_*.py` or `*_test.py`).
 
 **WHEN**
-- The command `docker run --rm kata-tests` is executed.
+- The developer runs `docker run --rm kata-tests` without a command override.
 
 **THEN**
-- pytest starts inside the container.
-- pytest discovers one or more test files under `tests/`.
-- All discovered tests execute and produce a result reported on standard output.
-- The container exits with code 0 if all tests pass, or a non-zero code if any test fails.
+- The image's default command, `python -m pytest tests/ -v --tb=short`, starts pytest
+  inside the container.
+- pytest collects at least one test under `tests/`, executes the collected tests, and reports
+  the results on standard output.
+- The container returns pytest's exit code: `0` for a successful run or non-zero on failure,
+  including when no tests are collected.
 - No network connection, database, or external service is required.
 
-*Architecture reference: QS-T1, QS-T2, QS-T3 — component-level testability; RISK-005 —
-test coverage risk; Ch. 8 — "Development and testing tools such as pytest may be used without
-introducing runtime dependencies"; `Dockerfile` CMD and `.github/workflows/ci.yml`
+*Architecture references: [QS-T1, QS-T2, QS-T3](../../architecture/10-quality-requirements.md#testability),
+[RISK-005](../../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage),
+and [Crosscutting Concepts — Testability](../../architecture/08-cross-cutting-concepts.md#testability).
+See the [Dockerfile](../../Dockerfile) default command and the [CI workflow](../../.github/workflows/ci.yml)
 `Run tests inside Docker` step.*
 
 **Module 4 status — blocked:** The `tests/` directory did not exist at the end of Module 4.
 This scenario could not pass at that stage.
 
-**Module 5 status — verified passed:** During Module 5, the `tests/` directory was created
+**Module 5 historical evidence — verified passed:** During Module 5, the `tests/` directory was created
 and pytest tests were implemented under `tests/test_mission_be_002_2.py`. The Docker CI
 pipeline (`build-and-test` job, run ID 46171607891) executed the `Run tests inside Docker`
 step successfully on branch `feature/rover-move-forward`, with all tests passing and the
-job completing with status `success`. This scenario is now satisfied.
+job completing with status `success`. This is not a fresh Module 6 test run.
 
 ---
 
@@ -285,6 +301,7 @@ job completing with status `success`. This scenario is now satisfied.
 **Scenario ID:** `MISSION-INFRA-004.2-S1`
 
 **GIVEN**
+- The CLI is running inside the local Docker container described in `MISSION-INFRA-004.1-S1`.
 - The Map contains an in-memory collection of obstacle positions.
 
 **WHEN**
@@ -315,7 +332,7 @@ job completing with status `success`. This scenario is now satisfied.
 
 **GIVEN**
 - The command sequence contains a blocked movement.
-- The application is running locally.
+- The CLI is running inside the local Docker container described in `MISSION-INFRA-004.1-S1`.
 
 **WHEN**
 - The command sequence finishes processing.
@@ -331,10 +348,10 @@ job completing with status `success`. This scenario is now satisfied.
 
 | Concern | Approach |
 |---|---|
-| Deployment / execution | Application: local Python CLI, no external services (MISSION-INFRA-004.1-S1); Tests: Docker container via `docker build` / `docker run --rm kata-tests` (MISSION-INFRA-004.1-S2, S3) |
+| Deployment / execution | Local Docker is required: build the image (`MISSION-INFRA-004.1-S2`), run the CLI with networking disabled (`MISSION-INFRA-004.1-S1`), and run pytest separately (`MISSION-INFRA-004.1-S3`). |
 | Data Store | In-memory obstacle collection |
 | Event Handling | Not applicable — synchronous command processing |
-| Monitoring | Local CLI feedback |
+| Monitoring | CLI feedback from the local container; OD-004 remains open. |
 | External Services | None |
 
 ---
@@ -348,11 +365,11 @@ job completing with status `success`. This scenario is now satisfied.
 | MISSION-FE-004.1-S1 | Chapter 1 — Quality Goal 5 |
 | MISSION-BE-004.1-S1 | Chapter 5 — Component Interactions; Chapter 6 — Runtime Invariants |
 | MISSION-BE-004.2-S1 | Chapter 6 — Blocked Forward Movement; ADR-002 |
-| MISSION-INFRA-004.1-S1 | ADR-001 — local Python CLI execution |
-| MISSION-INFRA-004.1-S2 | ADR-001; TC-2 (Ch. 2); `Dockerfile` (Module 4) — Docker image build |
-| MISSION-INFRA-004.1-S3 | QS-T1, QS-T2, QS-T3; RISK-005; Ch. 8; `Dockerfile` CMD; `ci.yml` — ✅ verified passed (Module 5): `tests/` created, Docker CI `Run tests inside Docker` step passed (run 46171607891) |
-| MISSION-INFRA-004.2-S1 | Chapter 5 — Map; ADR-001 |
-| MISSION-INFRA-004.3-S1 | Chapter 1 — Quality Goal 5 |
+| MISSION-INFRA-004.1-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001 and ADR-002](../../architecture/09-architecture-decisions.md), [OD-002 Resolution](../../architecture/11-risks-and-technical-debts.md#od-002-resolution), [QS-C6](../../architecture/10-quality-requirements.md#correctness), [Dockerfile](../../Dockerfile) — direct CLI run with networking disabled |
+| MISSION-INFRA-004.1-S2 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-2](../../architecture/02-constraints.md#technical-constraints), [Dockerfile](../../Dockerfile) and [requirements.txt](../../requirements.txt) — image build |
+| MISSION-INFRA-004.1-S3 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [QS-T1, QS-T2, QS-T3](../../architecture/10-quality-requirements.md#testability), [RISK-005](../../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage), [Dockerfile](../../Dockerfile) and [CI workflow](../../.github/workflows/ci.yml) — pytest run |
+| MISSION-INFRA-004.2-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.2` — [Map](../../architecture/05-building-block-view.md#map), [Runtime Invariants](../../architecture/06-runtime-view.md#runtime-invariants), [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) |
+| MISSION-INFRA-004.3-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.3` — [Quality Goal 5](../../architecture/01-introduction-and-goals.md#quality-goals), [QS-U2](../../architecture/10-quality-requirements.md#usability); OD-004 remains open |
 
 ---
 
@@ -677,7 +694,7 @@ ends.*
 
 ## Infrastructure Sub-Stories
 
-### MISSION-INFRA-002.1: Deploy and Execute Within the Local Python Process
+### MISSION-INFRA-002.1: Deploy and Execute in Local Docker
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Infrastructure — Deployment / Execution
@@ -689,16 +706,13 @@ This entry records that the deployment and execution concern for MISSION-STORY-0
 by `MISSION-INFRA-004.1`, the canonical infrastructure sub-story defined in the
 MISSION-STORY-004 bundle.
 
-Two concerns are distinguished, consistent with ADR-001 and TC-2:
+Module 6 requires three separate checks, consistent with ADR-001 and TC-2:
 
-- **Application runtime:** the Mars Rover application runs as a single local Python process
-  with no external services and no application-level dependencies beyond the standard
-  library. This is captured in `MISSION-INFRA-004.1-S1`.
-- **Test execution:** pytest runs inside a Docker container (`python:3.12-slim`) built from
-  the repository's `Dockerfile`. The Docker image build is verified by
-  `MISSION-INFRA-004.1-S2`. pytest discovery and execution inside the container are
-  specified in `MISSION-INFRA-004.1-S3` (verified passed in Module 5: `tests/` directory
-  created, Docker CI pipeline confirmed all tests passing).
+- **Image build (`MISSION-INFRA-004.1-S2`):** Build `kata-tests` locally with test dependencies.
+- **CLI execution (`MISSION-INFRA-004.1-S1`):** Override the image's default pytest command
+  to run the single Python CLI process with container networking disabled.
+- **Test execution (`MISSION-INFRA-004.1-S3`):** Run the image's default command to discover
+  and execute tests in pytest. The Module 5 Docker CI pass is historical evidence.
 
 No separate scenario is defined here; doing so would duplicate requirements already specified
 and traceable in those sub-stories.
@@ -722,7 +736,8 @@ external storage.
 **Scenario ID:** `MISSION-INFRA-002.2-S1`
 
 **GIVEN**
-- The application is running as a single local Python process.
+- The CLI is running as a single Python process inside the local Docker container described
+  in `MISSION-INFRA-004.1-S1`.
 - The Rover has been initialised with a known position and orientation.
 - The Mission Controller is processing a command sequence.
 
@@ -776,7 +791,8 @@ monitoring service.
 
 **GIVEN**
 - The application has completed processing a command sequence.
-- The application is running locally with standard output visible in the terminal.
+- The CLI is running inside the local Docker container described in `MISSION-INFRA-004.1-S1`,
+  with container standard output visible in the local terminal.
 
 **WHEN**
 - The application prints its result and exits.
@@ -794,10 +810,10 @@ exits."*
 
 | Concern | Approach |
 |---------|----------|
-| Deployment / execution | Shared with MISSION-INFRA-004.1 — application: local Python CLI (S1); tests: Docker container (S2 image build, S3 pytest execution ✅ verified passed in Module 5) |
+| Deployment / execution | Shared with `MISSION-INFRA-004.1`: local image build (S2), direct CLI execution with networking disabled (S1), and separate pytest execution inside Docker (S3). |
 | Data store / state | In-memory rover position and orientation — MISSION-INFRA-002.2 |
 | Event handling | Not applicable — synchronous, single-process execution |
-| Monitoring / observability | Local standard output — MISSION-INFRA-002.4 |
+| Monitoring / observability | Container standard output in the local terminal — `MISSION-INFRA-002.4`. |
 | External services | None |
 
 ---
@@ -815,9 +831,9 @@ exits."*
 | MISSION-BE-002.3-S1 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C2 |
 | MISSION-BE-002.3-S2 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C3 |
 | MISSION-BE-002.4-S1 | MISSION-BE-002.4 | Ch. 6 Scenario 4 steps 2–3; FR-6 (Ch. 1) |
-| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared reference to MISSION-INFRA-004.1-S1 (local Python execution), MISSION-INFRA-004.1-S2 (Docker image build), MISSION-INFRA-004.1-S3 (pytest in container, verified passed in Module 5) — no independent scenario; ADR-001; TC-2; Ch. 7 |
-| MISSION-INFRA-002.2-S1 | MISSION-INFRA-002.2 | Ch. 8 State Management; ADR-001; TC-3 (Ch. 2) |
-| MISSION-INFRA-002.4-S1 | MISSION-INFRA-002.4 | Ch. 10 QS-U1; Ch. 3; Ch. 7 |
+| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared with `MISSION-INFRA-004.1`: S2 (image build), S1 (direct CLI with networking disabled), S3 (pytest) — no independent scenario; [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-2 and TC-4](../../architecture/02-constraints.md#technical-constraints), [Dockerfile](../../Dockerfile) |
+| MISSION-INFRA-002.2-S1 | MISSION-INFRA-002.2 | [State Management](../../architecture/08-cross-cutting-concepts.md#state-management), [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-3](../../architecture/02-constraints.md#technical-constraints); Docker execution shared via `MISSION-INFRA-004.1-S1` |
+| MISSION-INFRA-002.4-S1 | MISSION-INFRA-002.4 | [QS-U1](../../architecture/10-quality-requirements.md#usability), [Business Context](../../architecture/03-context-and-scope.md#business-context), [Deployment View — Overview](../../architecture/07-deployment-view.md#overview); container stdout via `MISSION-INFRA-004.1-S1` |
 
 ---
 
@@ -864,10 +880,10 @@ acceptance scenarios are tested against the real CLI in separate subprocesses.
 | `MISSION-BE-002.3-S1`, `MISSION-BE-002.3-S2` | Implemented and tested | [Rotation tests](../../tests/test_mission_be_002_3.py) verify relative left and right turns without changing position. |
 | `MISSION-BE-002.4-S1` | Implemented and tested | [Final-state test](../../tests/test_mission_be_002_4.py) verifies the position and orientation returned after the full sequence. |
 | `MISSION-FE-002.1-S1` | Implemented and tested | [CLI output test](../../tests/test_mission_fe_002_1.py) verifies the exact OD-002 stdout format and actual final state. |
-| `MISSION-INFRA-004.1-S1` (shared via `MISSION-INFRA-002.1`) | Implemented and tested | [Local execution test](../../tests/test_mission_infra_004_1.py) verifies the real obstacle-avoidance workflow through the CLI entry point. |
-| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S3` (shared via `MISSION-INFRA-002.1`) | Verified in Docker | The image built successfully and pytest ran all 13 tests in the container. |
-| `MISSION-INFRA-002.2-S1` | Implemented; verified by tests and code inspection | The [original acceptance tests](../../tests/test_mission_story_002.py) verify accumulated state within each process; inspection confirms that state is process-local with no application persistence or network calls. |
-| `MISSION-INFRA-002.4-S1` | Implemented and tested | The [CLI output test](../../tests/test_mission_fe_002_1.py) and [subprocess acceptance tests](../../tests/test_mission_story_002.py) verify that the final state is observable on stdout without an external service. |
+| `MISSION-INFRA-004.1-S1` (shared via `MISSION-INFRA-002.1`) | Module 6 direct Docker CLI run not verified | The [Module 5 local execution test](../../tests/test_mission_infra_004_1.py) verifies the CLI entry point workflow, not the standalone Docker invocation with `--network none`. |
+| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S3` (shared via `MISSION-INFRA-002.1`) | Verified in Module 5; no fresh Module 6 run recorded | The image built successfully and pytest ran all 13 tests in the container at the Module 5 revision. |
+| `MISSION-INFRA-002.2-S1` | Module 5 behavior verified; Module 6 Docker context not verified | The [original acceptance tests](../../tests/test_mission_story_002.py) verify accumulated state within each process; inspection confirms that state is process-local with no application persistence or network calls. |
+| `MISSION-INFRA-002.4-S1` | Module 5 behavior verified; Module 6 Docker context not verified | The [CLI output test](../../tests/test_mission_fe_002_1.py) and [subprocess acceptance tests](../../tests/test_mission_story_002.py) verify that the final state is observable on stdout without an external service. |
 
 `MISSION-INFRA-002.3` remains not applicable. At implementation revision
 `a5bfa6e`, all 13 pytest tests passed locally and were reported passing in
