@@ -9,7 +9,7 @@ The five quality goals below are carried forward from Chapter 1, in the same pri
 | 1 | **Correctness** | The rover's position and orientation after a command sequence must exactly match the expected result given the initial state, the obstacle map, and the commands. Obstacle avoidance must be enforced without exception, and the rover's state must not change when a move is blocked. |
 | 2 | **Testability** | Movement, rotation, and obstacle detection must be testable at the component level without a running CLI. Each component must have a clear interface and hold no hidden global state. |
 | 3 | **Maintainability** | Mission Controller, Rover, and Map each have one clearly defined responsibility. A change to one component's internal implementation must not require changes to the others, provided interfaces remain stable. |
-| 4 | **Simplicity** | The application runs with a single Python command, has no external runtime dependencies, and requires no installation beyond Python itself. |
+| 4 | **Simplicity** | The application runs with a single host Python command for development and has no third-party runtime dependencies. [Local Docker](07-deployment-view.md) is required for Module 6 deployment and acceptance verification. |
 | 5 | **Usability** | The CLI accepts inputs and returns a human-readable result. The user receives clear feedback when a movement is blocked. |
 
 ---

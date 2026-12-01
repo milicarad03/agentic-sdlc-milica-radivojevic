@@ -9,7 +9,7 @@ The system executes the commands, enforces obstacle avoidance, and reports the r
 The system is a single local Python CLI application with no external dependencies, no persistent
 storage, and no network communication. All state is held in memory for the duration of one run.
 
-**Architecture documentation:** `architecture/` (arc42 template, C4 model)
+**Architecture documentation:** `docs/architecture/` (arc42 template, C4 model)
 **Primary ADRs:** ADR-001 (Python CLI, in-memory state), ADR-002 (continue after blocked movement)
 
 ---
@@ -32,7 +32,7 @@ domain bundles.
 Stories in the ROVER and MAP domains cover component-level capabilities.
 Stories in the MISSION domain cover end-to-end user interactions through the CLI.
 
-*Reference: `../../architecture/05-building-block-view.md` — Level 2: Component View*
+*Reference: `../architecture/05-building-block-view.md` — Level 2: Component View*
 
 ---
 
@@ -115,7 +115,7 @@ before invalid-input behavior can be fully specified.
 
 ## Open Architectural Decisions
 
-The following open decisions from `../../architecture/11-risks-and-technical-debts.md` affect
+The following open decisions from `../architecture/11-risks-and-technical-debts.md` affect
 story specification. None are resolved here.
 
 | OD | Decision required | Affects |

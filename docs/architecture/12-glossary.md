@@ -37,7 +37,7 @@ This glossary defines the key terms used throughout the Mars Rover architecture 
 | **In-Memory State** | Application state that exists only within the running process and is discarded when the process exits. The rover's position, orientation, and obstacle locations are all held in memory. No database or file-based persistence is used. |
 | **Deterministic Processing** | A property of the system whereby the same initial rover position and orientation, obstacle map, and command sequence always produce the same result, regardless of when or how many times the application is run. |
 | **Runtime** | The period during which the application is executing. All command processing, state updates, and obstacle checks occur at runtime within a single process. |
-| **Deployment** | The act of making the application available for execution. The Mars Rover System has a single deployment unit: the Mars Rover CLI application running as a local Python process on the user's machine. No server, cloud infrastructure, or containerization technology is required. |
+| **Deployment** | Making the application available for execution. The Mars Rover CLI remains the single deployment unit and runs as one local Python process. [Local Docker](07-deployment-view.md) is mandatory for Module 6 deployment and acceptance verification; direct host Python remains available for development. No server or cloud infrastructure is required. |
 | **Command-Line Interface (CLI)** | The interface through which the user interacts with the Mars Rover System. The user provides inputs and receives the result via a terminal. The exact input format and output format remain implementation decisions. |
 
 ---

@@ -6,7 +6,7 @@ The Mars Rover System is implemented as a single Python CLI application that run
 
 This approach is appropriate because the kata defines a self-contained simulation: one user, one rover, one grid, one command sequence, one result. There is no concurrent access, no shared data, and no integration with external systems. A microservice architecture would introduce deployment, networking, and coordination complexity that the problem does not require. A database would add persistence that the kata does not need. A web framework would impose structure suited to HTTP request handling, not sequential command processing.
 
-The Python standard library provides all the primitives needed: data structures for the grid and obstacle set, control flow for command processing, and standard input/output for the CLI. Keeping the application dependency-free means it can be run anywhere Python is available, with no installation step beyond the language itself.
+The Python standard library provides all the primitives needed: data structures for the grid and obstacle set, control flow for command processing, and standard input/output for the CLI. Direct development runs need only a compatible host Python interpreter. [Local Docker](07-deployment-view.md) is required for Module 6 deployment and acceptance verification, not as an application runtime dependency.
 
 ---
 
@@ -47,14 +47,14 @@ The table below explains how the architecture supports each quality goal approve
 | **Correctness** | Movement and rotation logic are isolated in the Rover component, where they can be tested exhaustively with unit tests. Obstacle checking is a separate, explicit step before any position update. |
 | **Testability** | Each component exposes a clear interface and holds no hidden global state, making it straightforward to construct test scenarios without involving the CLI layer. |
 | **Maintainability** | The three-component separation keeps responsibilities distinct. Changes to one component do not require changes to the others, provided the interfaces between them remain stable. |
-| **Simplicity** | One process, three logical components, no external dependencies. The application can be run with a single Python command and requires no installation beyond Python itself. |
+| **Simplicity** | One process, three logical components, no third-party runtime dependencies. Developers can run the CLI with one host Python command; Module 6 packages the same CLI in Docker. |
 | **Usability** | The CLI accepts inputs and returns a human-readable result. The exact input mechanism will be determined during implementation. |
 
 ---
 
 ## Architectural Decisions and Trade-offs
 
-The key architectural decision for this system is recorded in **ADR-001** (`architecture/09-architecture-decisions.md`): Python CLI, standard library only, in-memory state, single process, three logical components.
+The key architectural decision for this system is recorded in **ADR-001** (`docs/architecture/09-architecture-decisions.md`): Python CLI, standard library only, in-memory state, single process, three logical components.
 
 The main trade-offs that follow from this decision:
 

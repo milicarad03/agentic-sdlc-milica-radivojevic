@@ -22,7 +22,7 @@ The following environment is required to run the application.
 
 | Requirement | Description |
 |-------------|-------------|
-| Python interpreter | For direct development runs, use a host interpreter compatible with the repository's [Python requirement](../pyproject.toml) (`>=3.12`). For Docker, the [Dockerfile](../Dockerfile) supplies Python via `python:3.12-slim`; no host Python is needed for the Docker commands below. |
+| Python interpreter | For direct development runs, use a host interpreter compatible with the repository's [Python requirement](../../pyproject.toml) (`>=3.12`). For Docker, the [Dockerfile](../../Dockerfile) supplies Python via `python:3.12-slim`; no host Python is needed for the Docker commands below. |
 | Python standard library | The application uses only the Python standard library. No third-party packages need to be installed. |
 | Docker | Module 6 requires Docker with an accessible daemon. The build may need network access to fetch the base image and install test dependencies; the CLI acceptance run disables container networking. |
 | Terminal | The user interacts with the application through a command-line terminal. |
@@ -49,7 +49,7 @@ All rover state and obstacle information exist only in memory. When the process 
 
 ## Deployment Steps
 
-Run the three operations separately from the repository root. They map to the shared [`MISSION-INFRA-004.1` scenarios](../docs/user-stories/mission-management.md#infrastructure-sub-stories).
+Run the three operations separately from the repository root. They map to the shared [`MISSION-INFRA-004.1` scenarios](../user-stories/mission-management.md#infrastructure-sub-stories).
 
 ### 1. Build the Docker image (`MISSION-INFRA-004.1-S2`)
 
@@ -57,7 +57,7 @@ Run the three operations separately from the repository root. They map to the sh
 docker build -t kata-tests .
 ```
 
-The [Dockerfile](../Dockerfile) sets `/app` as the working directory, installs the test dependencies from [`requirements.txt`](../requirements.txt) (`pytest>=8,<10`), then copies the project into the image. A successful build exits with code `0` and leaves the `kata-tests` image available locally.
+The [Dockerfile](../../Dockerfile) sets `/app` as the working directory, installs the test dependencies from [`requirements.txt`](../../requirements.txt) (`pytest>=8,<10`), then copies the project into the image. A successful build exits with code `0` and leaves the `kata-tests` image available locally.
 
 ### 2. Run the CLI with networking disabled (`MISSION-INFRA-004.1-S1`)
 
@@ -77,6 +77,6 @@ With no override, the image runs `python -m pytest tests/ -v --tb=short`. Verify
 
 ## Local Development and GitHub Actions CI
 
-For day-to-day development, the [host Python workflow](../README.md#run-the-mars-rover-locally) runs the same CLI without building an image. For Module 6 acceptance, run all three Docker operations locally and record their results separately.
+For day-to-day development, the [host Python workflow](../../README.md#run-the-mars-rover-locally) runs the same CLI without building an image. For Module 6 acceptance, run all three Docker operations locally and record their results separately.
 
-On matching push or pull request events, the [`build-and-test` GitHub Actions job](../.github/workflows/ci.yml) runs on `ubuntu-latest`. It builds the same `kata-tests` image and runs the default pytest command in Docker. It does not run the separate CLI command with `--network none` or deploy the application anywhere. A green CI run does not replace local CLI verification.
+On matching push or pull request events, the [`build-and-test` GitHub Actions job](../../.github/workflows/ci.yml) runs on `ubuntu-latest`. It builds the same `kata-tests` image and runs the default pytest command in Docker. It does not run the separate CLI command with `--network none` or deploy the application anywhere. A green CI run does not replace local CLI verification.

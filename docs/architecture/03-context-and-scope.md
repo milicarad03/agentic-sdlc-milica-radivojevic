@@ -56,4 +56,4 @@ The diagram below shows the Mars Rover System as a whole, the User as the sole e
 
 ![Mars Rover System Context](diagrams/c4-context.svg)
 
-*Source: `architecture/diagrams/c4-context.puml`*
+*Source: `docs/architecture/diagrams/c4-context.puml`*

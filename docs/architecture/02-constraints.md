@@ -18,7 +18,7 @@
 |------|------------|-----------|
 | OC-1 | The architecture must follow the arc42 template, documented chapter by chapter with explicit review and approval at each step. | Required by the Module 2 exercise guidelines. |
 | OC-2 | C4 architecture diagrams (Context, Container, Component) must use the C4 model and be written as PlantUML files using the C4-PlantUML library. Other diagram types, such as runtime sequence diagrams, must use the appropriate PlantUML notation. | Required by the architecture-agent configuration for this project. |
-| OC-3 | Significant architectural decisions must be recorded as ADRs in `architecture/09-architecture-decisions.md`. | Required by the architecture-agent configuration. ADR-001 is already in place and must not be modified without explicit approval. |
+| OC-3 | Significant architectural decisions must be recorded as ADRs in `docs/architecture/09-architecture-decisions.md`. | Required by the architecture-agent configuration. ADR-001 is already in place and must not be modified without explicit approval. |
 
 ---
 

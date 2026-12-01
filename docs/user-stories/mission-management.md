@@ -15,10 +15,10 @@
 
 ### Architecture References
 
-- `architecture/01-introduction-and-goals.md` — FR-4, FR-5, FR-6
-- `architecture/05-building-block-view.md` — Component Interactions
-- `architecture/06-runtime-view.md` — Scenarios 2, 3, 4
-- `architecture/09-architecture-decisions.md` — ADR-002
+- `docs/architecture/01-introduction-and-goals.md` — FR-4, FR-5, FR-6
+- `docs/architecture/05-building-block-view.md` — Component Interactions
+- `docs/architecture/06-runtime-view.md` — Scenarios 2, 3, 4
+- `docs/architecture/09-architecture-decisions.md` — ADR-002
 
 ### Acceptance Criteria
 
@@ -171,16 +171,16 @@
 **Parent Story:** `MISSION-STORY-004`
 **Layer:** Infrastructure — Execution
 **Architecture References:**
-- [Deployment View — Runtime Environment](../../architecture/07-deployment-view.md#runtime-environment) and [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) — single local Python CLI with in-memory state and no external runtime services
-- [Technical Constraints](../../architecture/02-constraints.md#technical-constraints) — TC-2 (testing tools are not application runtime dependencies), TC-3 (in-memory state), TC-4 (single local process, no network communication)
-- [Quality Scenarios — Testability](../../architecture/10-quality-requirements.md#testability) — QS-T1, QS-T2, QS-T3; [RISK-005](../../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage) — test coverage
+- [Deployment View — Runtime Environment](../architecture/07-deployment-view.md#runtime-environment) and [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) — single local Python CLI with in-memory state and no external runtime services
+- [Technical Constraints](../architecture/02-constraints.md#technical-constraints) — TC-2 (testing tools are not application runtime dependencies), TC-3 (in-memory state), TC-4 (single local process, no network communication)
+- [Quality Scenarios — Testability](../architecture/10-quality-requirements.md#testability) — QS-T1, QS-T2, QS-T3; [RISK-005](../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage) — test coverage
 - [Dockerfile](../../Dockerfile), [requirements.txt](../../requirements.txt), and [CI workflow](../../.github/workflows/ci.yml) — existing image, test dependencies, and `build-and-test` job
 
 **Module 6 deployment requirement (Issue #13):** Local Docker is mandatory for deployment
-verification, including a direct CLI run. The existing Deployment View does not require
-Docker; Module 6 adds a packaging and execution requirement without changing ADR-001 or the
-single-process CLI architecture. No HTTP interface, AWS or other cloud infrastructure,
-database, or external runtime service is introduced.
+verification, including a direct CLI run, as documented in the [Deployment View](../architecture/07-deployment-view.md#deployment-steps).
+This packaging and execution requirement does not change ADR-001 or the single-process
+CLI architecture. No HTTP interface, AWS or other cloud infrastructure, database, or
+external runtime service is introduced.
 
 **AS A** developer
 **I WANT** to build the image locally and run the Mars Rover CLI and pytest separately inside Docker
@@ -210,10 +210,10 @@ without adding application runtime dependencies.
 - The container exits with code `0` without requiring HTTP, a database, an external service,
   or an application framework.
 
-*Architecture references: [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state),
-[ADR-002](../../architecture/09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement),
-[OD-002 Resolution](../../architecture/11-risks-and-technical-debts.md#od-002-resolution),
-and [Correctness — QS-C6](../../architecture/10-quality-requirements.md#correctness).
+*Architecture references: [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state),
+[ADR-002](../architecture/09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement),
+[OD-002 Resolution](../architecture/11-risks-and-technical-debts.md#od-002-resolution),
+and [Correctness — QS-C6](../architecture/10-quality-requirements.md#correctness).
 The Docker invocation uses the existing [Dockerfile](../../Dockerfile).*
 
 ---
@@ -239,8 +239,8 @@ The Docker invocation uses the existing [Dockerfile](../../Dockerfile).*
 - pytest is installed for testing only; the CLI requires no third-party runtime dependencies,
   consistent with TC-2.
 
-*Architecture references: [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state)
-and [TC-2](../../architecture/02-constraints.md#technical-constraints) distinguish application
+*Architecture references: [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state)
+and [TC-2](../architecture/02-constraints.md#technical-constraints) distinguish application
 runtime from testing tools. The [Dockerfile](../../Dockerfile) defines the build.*
 
 **Historical evidence:** Module 5 CI run `46171607891` built the Docker image. This is not
@@ -269,9 +269,9 @@ verification of the Module 6 working tree.
   including when no tests are collected.
 - No network connection, database, or external service is required.
 
-*Architecture references: [QS-T1, QS-T2, QS-T3](../../architecture/10-quality-requirements.md#testability),
-[RISK-005](../../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage),
-and [Crosscutting Concepts — Testability](../../architecture/08-cross-cutting-concepts.md#testability).
+*Architecture references: [QS-T1, QS-T2, QS-T3](../architecture/10-quality-requirements.md#testability),
+[RISK-005](../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage),
+and [Crosscutting Concepts — Testability](../architecture/08-cross-cutting-concepts.md#testability).
 See the [Dockerfile](../../Dockerfile) default command and the [CI workflow](../../.github/workflows/ci.yml)
 `Run tests inside Docker` step.*
 
@@ -365,11 +365,11 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 | MISSION-FE-004.1-S1 | Chapter 1 — Quality Goal 5 |
 | MISSION-BE-004.1-S1 | Chapter 5 — Component Interactions; Chapter 6 — Runtime Invariants |
 | MISSION-BE-004.2-S1 | Chapter 6 — Blocked Forward Movement; ADR-002 |
-| MISSION-INFRA-004.1-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001 and ADR-002](../../architecture/09-architecture-decisions.md), [OD-002 Resolution](../../architecture/11-risks-and-technical-debts.md#od-002-resolution), [QS-C6](../../architecture/10-quality-requirements.md#correctness), [Dockerfile](../../Dockerfile) — direct CLI run with networking disabled |
-| MISSION-INFRA-004.1-S2 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-2](../../architecture/02-constraints.md#technical-constraints), [Dockerfile](../../Dockerfile) and [requirements.txt](../../requirements.txt) — image build |
-| MISSION-INFRA-004.1-S3 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [QS-T1, QS-T2, QS-T3](../../architecture/10-quality-requirements.md#testability), [RISK-005](../../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage), [Dockerfile](../../Dockerfile) and [CI workflow](../../.github/workflows/ci.yml) — pytest run |
-| MISSION-INFRA-004.2-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.2` — [Map](../../architecture/05-building-block-view.md#map), [Runtime Invariants](../../architecture/06-runtime-view.md#runtime-invariants), [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) |
-| MISSION-INFRA-004.3-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.3` — [Quality Goal 5](../../architecture/01-introduction-and-goals.md#quality-goals), [QS-U2](../../architecture/10-quality-requirements.md#usability); OD-004 remains open |
+| MISSION-INFRA-004.1-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001 and ADR-002](../architecture/09-architecture-decisions.md), [OD-002 Resolution](../architecture/11-risks-and-technical-debts.md#od-002-resolution), [QS-C6](../architecture/10-quality-requirements.md#correctness), [Dockerfile](../../Dockerfile) — direct CLI run with networking disabled |
+| MISSION-INFRA-004.1-S2 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-2](../architecture/02-constraints.md#technical-constraints), [Dockerfile](../../Dockerfile) and [requirements.txt](../../requirements.txt) — image build |
+| MISSION-INFRA-004.1-S3 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [QS-T1, QS-T2, QS-T3](../architecture/10-quality-requirements.md#testability), [RISK-005](../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage), [Dockerfile](../../Dockerfile) and [CI workflow](../../.github/workflows/ci.yml) — pytest run |
+| MISSION-INFRA-004.2-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.2` — [Map](../architecture/05-building-block-view.md#map), [Runtime Invariants](../architecture/06-runtime-view.md#runtime-invariants), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) |
+| MISSION-INFRA-004.3-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.3` — [Quality Goal 5](../architecture/01-introduction-and-goals.md#quality-goals), [QS-U2](../architecture/10-quality-requirements.md#usability); OD-004 remains open |
 
 ---
 
@@ -417,12 +417,12 @@ position and orientation
 
 ### Architecture References
 
-- [`../../architecture/01-introduction-and-goals.md`](../../architecture/01-introduction-and-goals.md) — FR-4, FR-6
-- [`../../architecture/05-building-block-view.md`](../../architecture/05-building-block-view.md) — Mission Controller, Component Interactions
-- [`../../architecture/06-runtime-view.md`](../../architecture/06-runtime-view.md) — Scenario 1 (Successful Forward Movement), Scenario 3 (Rotation), Scenario 4 (Command Sequence Completion)
-- [`../../architecture/08-cross-cutting-concepts.md`](../../architecture/08-cross-cutting-concepts.md) — Command Processing, State Management
-- [`../../architecture/09-architecture-decisions.md`](../../architecture/09-architecture-decisions.md) — ADR-001, ADR-002
-- [`../../architecture/10-quality-requirements.md`](../../architecture/10-quality-requirements.md) — QS-C1, QS-C2, QS-C3, QS-C6, QS-C7, QS-T3, QS-U1
+- [`../architecture/01-introduction-and-goals.md`](../architecture/01-introduction-and-goals.md) — FR-4, FR-6
+- [`../architecture/05-building-block-view.md`](../architecture/05-building-block-view.md) — Mission Controller, Component Interactions
+- [`../architecture/06-runtime-view.md`](../architecture/06-runtime-view.md) — Scenario 1 (Successful Forward Movement), Scenario 3 (Rotation), Scenario 4 (Command Sequence Completion)
+- [`../architecture/08-cross-cutting-concepts.md`](../architecture/08-cross-cutting-concepts.md) — Command Processing, State Management
+- [`../architecture/09-architecture-decisions.md`](../architecture/09-architecture-decisions.md) — ADR-001, ADR-002
+- [`../architecture/10-quality-requirements.md`](../architecture/10-quality-requirements.md) — QS-C1, QS-C2, QS-C3, QS-C6, QS-C7, QS-T3, QS-U1
 
 ### Acceptance Criteria
 
@@ -507,7 +507,7 @@ on full sequence completion and correct final state reporting.*
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Frontend — CLI
-**Architecture Reference:** [`../../architecture/01-introduction-and-goals.md`](../../architecture/01-introduction-and-goals.md) — FR-6, Quality Goal 5 (Usability); [`../../architecture/10-quality-requirements.md`](../../architecture/10-quality-requirements.md) — QS-U1
+**Architecture Reference:** [`../architecture/01-introduction-and-goals.md`](../architecture/01-introduction-and-goals.md) — FR-6, Quality Goal 5 (Usability); [`../architecture/10-quality-requirements.md`](../architecture/10-quality-requirements.md) — QS-U1
 
 **AS A** rover operator
 **I WANT** the CLI to display the rover's final position and orientation after the command
@@ -530,7 +530,7 @@ sequence completes
 - The output correctly represents the rover's actual final state.
 - The output is produced before the process exits.
 
-**Resolved Decision:** [OD-002](../../architecture/11-risks-and-technical-debts.md#od-002-resolution)
+**Resolved Decision:** [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution)
 documents the approved CLI arguments and final output format.
 
 *Architecture reference: Ch. 10 QS-U1 — human-readable output; Ch. 3 — Output direction:
@@ -545,7 +545,7 @@ orientation when command processing ends.*
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Backend — Command Coordination
-**Architecture Reference:** [`../../architecture/05-building-block-view.md`](../../architecture/05-building-block-view.md) — Mission Controller; [`../../architecture/06-runtime-view.md`](../../architecture/06-runtime-view.md) — Scenario 4; [`../../architecture/08-cross-cutting-concepts.md`](../../architecture/08-cross-cutting-concepts.md) — Command Processing
+**Architecture Reference:** [`../architecture/05-building-block-view.md`](../architecture/05-building-block-view.md) — Mission Controller; [`../architecture/06-runtime-view.md`](../architecture/06-runtime-view.md) — Scenario 4; [`../architecture/08-cross-cutting-concepts.md`](../architecture/08-cross-cutting-concepts.md) — Command Processing
 
 **AS A** rover operator
 **I WANT** the Mission Controller to execute each command in the order it was provided
@@ -578,7 +578,7 @@ order"; Ch. 8 — "Commands are processed one at a time, in order, from first to
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Backend — Domain Logic
-**Architecture Reference:** [`../../architecture/05-building-block-view.md`](../../architecture/05-building-block-view.md) — Component Interactions; [`../../architecture/06-runtime-view.md`](../../architecture/06-runtime-view.md) — Scenario 1; [`../../architecture/10-quality-requirements.md`](../../architecture/10-quality-requirements.md) — QS-C1
+**Architecture Reference:** [`../architecture/05-building-block-view.md`](../architecture/05-building-block-view.md) — Component Interactions; [`../architecture/06-runtime-view.md`](../architecture/06-runtime-view.md) — Scenario 1; [`../architecture/10-quality-requirements.md`](../architecture/10-quality-requirements.md) — QS-C1
 
 **AS A** rover operator
 **I WANT** a move-forward command to advance the rover one step in its current direction when
@@ -611,7 +611,7 @@ Integrity; Ch. 10 QS-C1.*
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Backend — Domain Logic
-**Architecture Reference:** [`../../architecture/05-building-block-view.md`](../../architecture/05-building-block-view.md) — Component Interactions; [`../../architecture/06-runtime-view.md`](../../architecture/06-runtime-view.md) — Scenario 3; [`../../architecture/10-quality-requirements.md`](../../architecture/10-quality-requirements.md) — QS-C2, QS-C3
+**Architecture Reference:** [`../architecture/05-building-block-view.md`](../architecture/05-building-block-view.md) — Component Interactions; [`../architecture/06-runtime-view.md`](../architecture/06-runtime-view.md) — Scenario 3; [`../architecture/10-quality-requirements.md`](../architecture/10-quality-requirements.md) — QS-C2, QS-C3
 
 **AS A** rover operator
 **I WANT** a rotation command to change the rover's orientation by 90 degrees without moving it
@@ -662,7 +662,7 @@ not change the rover's position"; Ch. 10 QS-C2.*
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Backend — Domain Logic
-**Architecture Reference:** [`../../architecture/06-runtime-view.md`](../../architecture/06-runtime-view.md) — Scenario 4; [`../../architecture/01-introduction-and-goals.md`](../../architecture/01-introduction-and-goals.md) — FR-6
+**Architecture Reference:** [`../architecture/06-runtime-view.md`](../architecture/06-runtime-view.md) — Scenario 4; [`../architecture/01-introduction-and-goals.md`](../architecture/01-introduction-and-goals.md) — FR-6
 
 **AS A** rover operator
 **I WANT** the Mission Controller to retrieve and return the rover's position and orientation
@@ -698,7 +698,7 @@ ends.*
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Infrastructure — Deployment / Execution
-**Architecture References:** [`../../architecture/07-deployment-view.md`](../../architecture/07-deployment-view.md) — Runtime Environment; [`../../architecture/09-architecture-decisions.md`](../../architecture/09-architecture-decisions.md) — ADR-001; [`../../architecture/02-constraints.md`](../../architecture/02-constraints.md) — TC-2
+**Architecture References:** [`../architecture/07-deployment-view.md`](../architecture/07-deployment-view.md) — Runtime Environment; [`../architecture/09-architecture-decisions.md`](../architecture/09-architecture-decisions.md) — ADR-001; [`../architecture/02-constraints.md`](../architecture/02-constraints.md) — TC-2
 
 **Shared infrastructure reference — not an independent sub-story.**
 
@@ -723,7 +723,7 @@ and traceable in those sub-stories.
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Infrastructure — Data Storage / State
-**Architecture Reference:** [`../../architecture/08-cross-cutting-concepts.md`](../../architecture/08-cross-cutting-concepts.md) — State Management; [`../../architecture/09-architecture-decisions.md`](../../architecture/09-architecture-decisions.md) — ADR-001; [`../../architecture/02-constraints.md`](../../architecture/02-constraints.md) — TC-3
+**Architecture Reference:** [`../architecture/08-cross-cutting-concepts.md`](../architecture/08-cross-cutting-concepts.md) — State Management; [`../architecture/09-architecture-decisions.md`](../architecture/09-architecture-decisions.md) — ADR-001; [`../architecture/02-constraints.md`](../architecture/02-constraints.md) — TC-3
 
 **AS A** developer
 **I WANT** the rover's position and orientation to be held in memory throughout command
@@ -777,7 +777,7 @@ single local process.*
 
 **Parent Story:** `MISSION-STORY-002`
 **Layer:** Infrastructure — Monitoring / Observability
-**Architecture Reference:** [`../../architecture/10-quality-requirements.md`](../../architecture/10-quality-requirements.md) — QS-U1; [`../../architecture/01-introduction-and-goals.md`](../../architecture/01-introduction-and-goals.md) — Quality Goal 5 (Usability)
+**Architecture Reference:** [`../architecture/10-quality-requirements.md`](../architecture/10-quality-requirements.md) — QS-U1; [`../architecture/01-introduction-and-goals.md`](../architecture/01-introduction-and-goals.md) — Quality Goal 5 (Usability)
 
 **AS A** developer
 **I WANT** the application's standard output to make the result of a command sequence run
@@ -831,22 +831,22 @@ exits."*
 | MISSION-BE-002.3-S1 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C2 |
 | MISSION-BE-002.3-S2 | MISSION-BE-002.3 | Ch. 6 Scenario 3; Ch. 10 QS-C3 |
 | MISSION-BE-002.4-S1 | MISSION-BE-002.4 | Ch. 6 Scenario 4 steps 2–3; FR-6 (Ch. 1) |
-| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared with `MISSION-INFRA-004.1`: S2 (image build), S1 (direct CLI with networking disabled), S3 (pytest) — no independent scenario; [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-2 and TC-4](../../architecture/02-constraints.md#technical-constraints), [Dockerfile](../../Dockerfile) |
-| MISSION-INFRA-002.2-S1 | MISSION-INFRA-002.2 | [State Management](../../architecture/08-cross-cutting-concepts.md#state-management), [ADR-001](../../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-3](../../architecture/02-constraints.md#technical-constraints); Docker execution shared via `MISSION-INFRA-004.1-S1` |
-| MISSION-INFRA-002.4-S1 | MISSION-INFRA-002.4 | [QS-U1](../../architecture/10-quality-requirements.md#usability), [Business Context](../../architecture/03-context-and-scope.md#business-context), [Deployment View — Overview](../../architecture/07-deployment-view.md#overview); container stdout via `MISSION-INFRA-004.1-S1` |
+| MISSION-INFRA-002.1 | MISSION-INFRA-002.1 | Shared with `MISSION-INFRA-004.1`: S2 (image build), S1 (direct CLI with networking disabled), S3 (pytest) — no independent scenario; [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-2 and TC-4](../architecture/02-constraints.md#technical-constraints), [Dockerfile](../../Dockerfile) |
+| MISSION-INFRA-002.2-S1 | MISSION-INFRA-002.2 | [State Management](../architecture/08-cross-cutting-concepts.md#state-management), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-3](../architecture/02-constraints.md#technical-constraints); Docker execution shared via `MISSION-INFRA-004.1-S1` |
+| MISSION-INFRA-002.4-S1 | MISSION-INFRA-002.4 | [QS-U1](../architecture/10-quality-requirements.md#usability), [Business Context](../architecture/03-context-and-scope.md#business-context), [Deployment View — Overview](../architecture/07-deployment-view.md#overview); container stdout via `MISSION-INFRA-004.1-S1` |
 
 ---
 
 ## Decisions and Assumptions
 
 The following decisions from
-[`../../architecture/11-risks-and-technical-debts.md`](../../architecture/11-risks-and-technical-debts.md)
+[`../architecture/11-risks-and-technical-debts.md`](../architecture/11-risks-and-technical-debts.md)
 affect this story. Open decisions must not be resolved implicitly through its scenarios.
 
 | OD | Affects this story | Treatment |
 |----|-------------------|-----------|
 | OD-001 | MISSION-BE-002.2: grid boundary behavior when a move-forward would leave the grid | Scenarios use positions that do not reach a grid boundary; boundary behavior is not specified here |
-| OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Resolved in the [architecture](../../architecture/11-risks-and-technical-debts.md#od-002-resolution): `Final position: (X, Y); orientation: D` |
+| OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Resolved in the [architecture](../architecture/11-risks-and-technical-debts.md#od-002-resolution): `Final position: (X, Y); orientation: D` |
 | OD-004 | Blocked-movement feedback during sequence execution | Specified in MISSION-FE-004.1 (MISSION-STORY-004); not re-specified here |
 | OD-005 | Error handling for invalid commands in the sequence | Out of scope; deferred to MISSION-STORY-005 |
 
@@ -880,15 +880,16 @@ acceptance scenarios are tested against the real CLI in separate subprocesses.
 | `MISSION-BE-002.3-S1`, `MISSION-BE-002.3-S2` | Implemented and tested | [Rotation tests](../../tests/test_mission_be_002_3.py) verify relative left and right turns without changing position. |
 | `MISSION-BE-002.4-S1` | Implemented and tested | [Final-state test](../../tests/test_mission_be_002_4.py) verifies the position and orientation returned after the full sequence. |
 | `MISSION-FE-002.1-S1` | Implemented and tested | [CLI output test](../../tests/test_mission_fe_002_1.py) verifies the exact OD-002 stdout format and actual final state. |
-| `MISSION-INFRA-004.1-S1` (shared via `MISSION-INFRA-002.1`) | Module 6 direct Docker CLI run not verified | The [Module 5 local execution test](../../tests/test_mission_infra_004_1.py) verifies the CLI entry point workflow, not the standalone Docker invocation with `--network none`. |
-| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S3` (shared via `MISSION-INFRA-002.1`) | Verified in Module 5; no fresh Module 6 run recorded | The image built successfully and pytest ran all 13 tests in the container at the Module 5 revision. |
-| `MISSION-INFRA-002.2-S1` | Module 5 behavior verified; Module 6 Docker context not verified | The [original acceptance tests](../../tests/test_mission_story_002.py) verify accumulated state within each process; inspection confirms that state is process-local with no application persistence or network calls. |
-| `MISSION-INFRA-002.4-S1` | Module 5 behavior verified; Module 6 Docker context not verified | The [CLI output test](../../tests/test_mission_fe_002_1.py) and [subprocess acceptance tests](../../tests/test_mission_story_002.py) verify that the final state is observable on stdout without an external service. |
+| `MISSION-INFRA-004.1-S1` (shared via `MISSION-INFRA-002.1`) | Module 6 local Docker pass (reported) | The CLI ran with `--network none` and printed `Final position: (1, 0); orientation: E`. |
+| `MISSION-INFRA-004.1-S2` (shared via `MISSION-INFRA-002.1`) | Module 6 local Docker pass (reported) | `sudo docker build -t kata-tests .` built the image successfully on Ubuntu. |
+| `MISSION-INFRA-004.1-S3` (shared via `MISSION-INFRA-002.1`) | Module 6 local Docker pass (reported) | All 13 pytest tests passed inside Docker. |
+| `MISSION-INFRA-002.2-S1` | Module 5 behavior verified | The [original acceptance tests](../../tests/test_mission_story_002.py) verify accumulated state within each process; inspection confirms that state is process-local with no application persistence or network calls. |
+| `MISSION-INFRA-002.4-S1` | Module 5 behavior verified; Module 6 Docker stdout observed (reported) | The Module 6 direct CLI run printed the final state without container networking. The [CLI output test](../../tests/test_mission_fe_002_1.py) and [subprocess acceptance tests](../../tests/test_mission_story_002.py) also cover stdout behavior. |
 
 `MISSION-INFRA-002.3` remains not applicable. At implementation revision
 `a5bfa6e`, all 13 pytest tests passed locally and were reported passing in
-Docker. The earlier Module 5 GitHub Actions run is historical evidence for
-the shared Docker setup, not CI verification of this revision.
+Docker. The Module 6 results above were reported from a local Ubuntu terminal,
+not from GitHub Actions. The earlier Module 5 CI run remains historical evidence.
 
 This is the second of two Core story bundles for Module 3. With this bundle, the Module 3
 Core documentation is complete.
