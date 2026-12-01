@@ -27,5 +27,5 @@ The CLI prints the final state:
 Final position: (1, 0); orientation: E
 ```
 
-See [OD-002](architecture/11-risks-and-technical-debts.md#od-002-resolution)
+See [OD-002](docs/architecture/11-risks-and-technical-debts.md#od-002-resolution)
 for the argument format.

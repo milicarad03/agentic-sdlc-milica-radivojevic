@@ -3,29 +3,11 @@ name: CI
 on:
   push:
     branches:
-      - main
-      - 'feature/**'
-      - 'fix/**'
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'requirements.txt'
-      - 'pyproject.toml'
-      - '.github/workflows/ci.yml'
+      - '**'
 
   pull_request:
     branches:
       - main
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'requirements.txt'
-      - 'pyproject.toml'
-      - '.github/workflows/ci.yml'
 
 permissions:
   contents: read

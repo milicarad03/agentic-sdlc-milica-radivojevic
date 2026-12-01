@@ -9,7 +9,7 @@ The five quality goals below are carried forward from Chapter 1, in the same pri
 | 1 | **Correctness** | The rover's position and orientation after a command sequence must exactly match the expected result given the initial state, the obstacle map, and the commands. Obstacle avoidance must be enforced without exception, and the rover's state must not change when a move is blocked. |
 | 2 | **Testability** | Movement, rotation, and obstacle detection must be testable at the component level without a running CLI. Each component must have a clear interface and hold no hidden global state. |
 | 3 | **Maintainability** | Mission Controller, Rover, and Map each have one clearly defined responsibility. A change to one component's internal implementation must not require changes to the others, provided interfaces remain stable. |
-| 4 | **Simplicity** | The application runs with a single Python command, has no external runtime dependencies, and requires no installation beyond Python itself. |
+| 4 | **Simplicity** | The application runs with a single host Python command for development and has no third-party runtime dependencies. [Local Docker](07-deployment-view.md) is required for Module 6 deployment and acceptance verification. |
 | 5 | **Usability** | The CLI accepts inputs and returns a human-readable result. The user receives clear feedback when a movement is blocked. |
 
 ---
@@ -177,4 +177,4 @@ Mars Rover System Quality
 | **Quality attribute** | Usability |
 | **Scenario** | A move-forward command is blocked by an obstacle during command processing. |
 | **Expected response** | The CLI provides clear feedback indicating that a movement was blocked, consistent with the Usability quality goal in Chapter 1. |
-| **Verification** | Manual or automated test: run the application with a command sequence that includes a blocked move and confirm the output includes feedback about the blocked movement. The exact format and timing of the feedback remain implementation decisions. |
+| **Verification** | Verify the exact `stderr` line for each blocked attempt, emitted and flushed before the next command, as specified by [OD-004](11-risks-and-technical-debts.md#od-004-resolution). Check the unchanged final result on `stdout` separately and confirm exit code `0` for a valid mission. |

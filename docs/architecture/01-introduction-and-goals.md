@@ -33,7 +33,7 @@ The following quality attributes are most important for this system, listed in p
 | 1 | **Correctness** | The rover's position and orientation are always consistent with the commands given and the obstacle rules. |
 | 2 | **Testability** | Domain logic (movement, rotation, obstacle detection) can be exercised with unit tests independent of CLI input/output. |
 | 3 | **Maintainability** | Mission Controller, Rover, and Map have clearly defined responsibilities, so each component can be understood, tested, and modified independently of the others. |
-| 4 | **Simplicity** | The application runs with a single command, requires no installation beyond Python, and has no external dependencies. |
+| 4 | **Simplicity** | The CLI runs directly with host Python for development and uses only the standard library. Module 6 deployment and acceptance verification use [local Docker](07-deployment-view.md). |
 | 5 | **Usability** | The CLI provides clear feedback on the final state and on any blocked movement. |
 
 ---

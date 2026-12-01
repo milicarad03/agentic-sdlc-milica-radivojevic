@@ -72,7 +72,7 @@ The Mars Rover kata does not specify detailed rules for invalid input. The follo
 
 **Established by the kata and approved decisions:**
 - The application accepts an initial position, orientation, obstacle map, and command sequence as inputs.
-- A move-forward command that would place the rover on an obstacle is skipped, and command processing continues. The blocked movement does not change the rover's position or orientation. The CLI should provide clear feedback about blocked movements, consistent with the Usability quality goal in Chapter 1. The exact format and timing of this feedback remain undecided.
+- A move-forward command that would place the rover on an obstacle is skipped, and command processing continues. The blocked movement does not change the rover's position or orientation. The CLI reports each block on `stderr` as specified by [OD-004](11-risks-and-technical-debts.md#od-004-resolution); Rover and Map do not print diagnostics.
 
 **Reasonable architectural principles (not yet fully specified):**
 - Invalid or unrecognised inputs (such as an unrecognised command or a malformed position) should be reported clearly to the user rather than causing silent failures or unhandled exceptions.
