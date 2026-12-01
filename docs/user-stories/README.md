@@ -53,6 +53,17 @@ The 25% Core figure is the closest sensible approximation of the 20% Pareto heur
 8-story inventory (20% of 8 = 1.6). Selecting 2 Core stories satisfies the Module 3 goal of
 documenting two Core bundles, both now complete.
 
+### Documented Acceptance Scenarios
+
+| Bundle | Original (E2E) | FE (CLI) | BE | INFRA | Total |
+|--------|---------------:|---------:|---:|------:|------:|
+| MISSION-STORY-002 | 3 | 1 | 5 | 2 | 11 |
+| MISSION-STORY-004 | 2 | 3 | 2 | 5 | 12 |
+| **Total** | **5** | **4** | **7** | **7** | **23** |
+
+Shared Docker scenarios are counted once, under `MISSION-STORY-004`. The six Supporting
+stories have no authored scenarios yet. Counts track documentation, not test results.
+
 ---
 
 ### All 8 Original Stories
@@ -87,7 +98,7 @@ documenting two Core bundles, both now complete.
 | 4 | ROVER-STORY-002 | Rotation is required for directional navigation and all multi-step scenarios. Surfaces as BE sub-stories within MISSION-STORY-002. |
 | 5 | MISSION-STORY-003 | Supporting story deferred to the Final Project. Obstacle-map functionality is currently referenced through Core story preconditions and existing obstacle-occupancy requirements in MISSION-STORY-004 and MISSION-STORY-002, but MISSION-STORY-003 does not yet have its own detailed bundle. |
 | 6 | MISSION-STORY-001 | Initial rover state is the entry point for every run. Surfaces as a precondition in MISSION-STORY-002 scenarios. OD-002 affects input format. |
-| 7 | MISSION-STORY-006 | Command sequence acceptance is a prerequisite for execution. Deferred because OD-002 (command representation) is unresolved and the capability is established through MISSION-STORY-002 preconditions. |
+| 7 | MISSION-STORY-006 | Command sequence acceptance is a prerequisite for execution. The bundle remains deferred; OD-002 now defines valid sequences, which are exercised by MISSION-STORY-002. |
 | 8 | MISSION-STORY-005 | Valid error handling requires OD-005 to be resolved before full specification is possible. Lowest MVP priority. |
 
 ---
@@ -113,17 +124,17 @@ before invalid-input behavior can be fully specified.
 
 ---
 
-## Open Architectural Decisions
+## Architectural Decisions Affecting Stories
 
-The following open decisions from `../architecture/11-risks-and-technical-debts.md` affect
-story specification. None are resolved here.
+These decisions affect story specification. Their status is tracked in the
+[architecture decision list](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions).
 
-| OD | Decision required | Affects |
+| OD | Decision and status | Affects |
 |----|-------------------|---------|
 | OD-001 | Grid boundary behavior: what happens when a move would cross the grid boundary? | ROVER-STORY-001 boundary scenarios |
-| OD-002 | CLI input format and command representation: how are position, orientation, obstacles, and commands provided? | MISSION-STORY-001, MISSION-STORY-006 |
+| OD-002 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-002-resolution) — CLI arguments, command representation, and final `stdout` format | MISSION-STORY-001, MISSION-STORY-003, MISSION-STORY-006, final-state output |
 | OD-003 | Initial position validation: error if rover starts on an obstacle? | No current story — excluded until resolved |
-| OD-004 | Blocked-movement feedback format and timing | MISSION-FE-004.1 in existing MISSION-STORY-004 bundle |
+| OD-004 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution) — one immediate, flushed `stderr` line per obstacle-blocked forward attempt; final `stdout` unchanged | `MISSION-FE-004.1-S1` through `S3`; `MISSION-INFRA-004.3-S1` verifies Docker observability after FE is GREEN |
 | OD-005 | Invalid-input handling: exit immediately or attempt to continue? | MISSION-STORY-005 — deferred until resolved |
 
 Scenarios in all story bundles use technology-neutral wording and do not prescribe specific
@@ -152,9 +163,9 @@ the final project, after relevant open decisions are resolved.
 |----------|-------|------------|
 | ROVER-STORY-001 | Move Rover Forward | OD-001 (boundary scenarios) |
 | ROVER-STORY-002 | Rotate Rover 90 Degrees | — |
-| MISSION-STORY-001 | Set Initial Rover Position and Orientation | OD-002 (input format) |
-| MISSION-STORY-003 | Define Obstacle Positions | OD-002 (input format) |
-| MISSION-STORY-006 | Provide a Command Sequence | OD-002 (command representation) |
+| MISSION-STORY-001 | Set Initial Rover Position and Orientation | OD-003 (starting on an obstacle only) |
+| MISSION-STORY-003 | Define Obstacle Positions | — |
+| MISSION-STORY-006 | Provide a Command Sequence | — for valid sequences; invalid input is covered by MISSION-STORY-005 |
 | MISSION-STORY-005 | Receive Feedback for Invalid Input | OD-005 (invalid-input handling) |
 
 ---
@@ -168,8 +179,8 @@ the final project, after relevant open decisions are resolved.
 | **Total** | **8** | **2** | **6** | — |
 
 > **Important:** Story bundle status tracks *documentation progress only*. It does not reflect
-> implementation or test status. No application code has been written based on these stories.
-> Implementation and automated testing are handled in later modules.
+> implementation or test status. The Module 6 OD-004 update documents the acceptance criteria
+> only; CLI feedback and its verification remain pending.
 
 ---
 

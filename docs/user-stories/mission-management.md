@@ -73,7 +73,10 @@
 
 **Parent Story:** `MISSION-STORY-004`
 **Layer:** Frontend — CLI
-**Architecture Reference:** Chapter 1 — Quality Goal 5: Usability
+**Architecture References:** [OD-004 Resolution](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [OD-002 Resolution](../architecture/11-risks-and-technical-debts.md#od-002-resolution), and [QS-U2](../architecture/10-quality-requirements.md#usability).
+
+The CLI owns output formatting. Rover and Map do not print diagnostics. Invalid-input
+handling remains out of scope (OD-005).
 
 **AS A** rover operator
 **I WANT** the CLI to indicate when a movement is blocked
@@ -84,17 +87,49 @@
 **Scenario ID:** `MISSION-FE-004.1-S1`
 
 **GIVEN**
-- The rover attempts to move into an occupied cell.
-- The Mission Controller prevents the movement.
+- The rover starts at `(0, 0)` facing North, with an obstacle at `(0, 1)` and the cell `(1, 0)` clear.
 
 **WHEN**
-- The CLI communicates the outcome of command processing.
+- The operator runs the command sequence `FRF`.
 
 **THEN**
-- The user can identify that a movement was blocked by an obstacle.
-- The CLI does not incorrectly indicate that the blocked movement succeeded.
+- Immediately after detecting the block, and before processing `R`, the CLI writes and flushes exactly `Blocked movement: obstacle at (0, 1)` followed by a newline to `stderr`. This is the only `stderr` line.
+- After all commands complete, `stdout` contains exactly `Final position: (1, 0); orientation: E` followed by a newline.
+- The CLI exits with code `0`.
 
-**Open Decision:** OD-004 — The exact feedback format and timing remain undefined.
+#### SCENARIO 2: Every Blocked Attempt Is Reported in Command Order
+
+**Scenario ID:** `MISSION-FE-004.1-S2`
+
+**GIVEN**
+- The rover starts at `(0, 0)` facing North, with obstacles at `(0, 1)` and `(2, 0)` and the cell `(1, 0)` clear.
+
+**WHEN**
+- The operator runs the command sequence `FFRFF`.
+
+**THEN**
+- `stderr` contains exactly these three newline-terminated lines in order, including both attempts against `(0, 1)`:
+  ```text
+  Blocked movement: obstacle at (0, 1)
+  Blocked movement: obstacle at (0, 1)
+  Blocked movement: obstacle at (2, 0)
+  ```
+- Each line is emitted and flushed immediately upon detection, before the next command or, for the last command, before the final result is printed.
+- `stdout` contains exactly `Final position: (1, 0); orientation: E` followed by a newline, and the CLI exits with code `0`.
+
+#### SCENARIO 3: A Clear Route Produces No Blocked-Movement Feedback
+
+**Scenario ID:** `MISSION-FE-004.1-S3`
+
+**GIVEN**
+- The rover starts at `(0, 0)` facing North with an empty obstacle map.
+
+**WHEN**
+- The operator runs the command sequence `FRF`.
+
+**THEN**
+- `stderr` contains no blocked-movement feedback.
+- `stdout` contains exactly `Final position: (1, 1); orientation: E` followed by a newline, and the CLI exits with code `0`.
 
 ---
 
@@ -320,7 +355,7 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 
 **Parent Story:** `MISSION-STORY-004`
 **Layer:** Infrastructure — Monitoring and Observability
-**Architecture Reference:** Chapter 1 — Quality Goal 5: Usability
+**Architecture References:** [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [OD-004 Resolution](../architecture/11-risks-and-technical-debts.md#od-004-resolution), and [QS-U2](../architecture/10-quality-requirements.md#usability).
 
 **AS A** developer
 **I WANT** the application's CLI output to make obstacle avoidance observable
@@ -331,18 +366,18 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 **Scenario ID:** `MISSION-INFRA-004.3-S1`
 
 **GIVEN**
-- The command sequence contains a blocked movement.
-- The CLI is running inside the local Docker container described in `MISSION-INFRA-004.1-S1`.
+- The CLI feedback scenarios `MISSION-FE-004.1-S1` through `MISSION-FE-004.1-S3` are GREEN, and the local `kata-tests` image contains that implementation.
 
 **WHEN**
-- The command sequence finishes processing.
+- The developer repeats the exact direct CLI invocation in `MISSION-INFRA-004.1-S1` with container networking disabled and captures `stdout` and `stderr` separately.
 
 **THEN**
-- The application's output provides the final rover position and orientation.
-- The available CLI feedback makes it possible to identify that a movement was blocked.
+- `stdout` contains exactly `Final position: (1, 0); orientation: E` followed by a newline.
+- `stderr` contains exactly `Blocked movement: obstacle at (0, 1)` followed by a newline.
+- The container exits with code `0`.
 - No centralized monitoring service is required.
 
-**Open Decision:** OD-004 — The exact blocked-movement feedback format and timing remain undefined.
+**Verification dependency:** Full observability verification runs only after the FE implementation is GREEN. The shared `MISSION-INFRA-004.1` checks can run before FE and do not require blocked-movement feedback. The FE scenarios own feedback timing and formatting; this check verifies that the two streams remain observable in local Docker.
 
 ### Infrastructure Scope
 
@@ -351,7 +386,7 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 | Deployment / execution | Local Docker is required: build the image (`MISSION-INFRA-004.1-S2`), run the CLI with networking disabled (`MISSION-INFRA-004.1-S1`), and run pytest separately (`MISSION-INFRA-004.1-S3`). |
 | Data Store | In-memory obstacle collection |
 | Event Handling | Not applicable — synchronous command processing |
-| Monitoring | CLI feedback from the local container; OD-004 remains open. |
+| Monitoring | CLI feedback in local Docker (`MISSION-INFRA-004.3-S1`), verified after the OD-004 FE scenarios are GREEN. |
 | External Services | None |
 
 ---
@@ -360,16 +395,18 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 
 | Scenario ID | Architecture Reference |
 |---|---|
-| MISSION-STORY-004-S1 | Chapter 6 — Blocked Forward Movement |
-| MISSION-STORY-004-S2 | Chapter 6 — Command Sequence Completion; ADR-002 |
-| MISSION-FE-004.1-S1 | Chapter 1 — Quality Goal 5 |
-| MISSION-BE-004.1-S1 | Chapter 5 — Component Interactions; Chapter 6 — Runtime Invariants |
-| MISSION-BE-004.2-S1 | Chapter 6 — Blocked Forward Movement; ADR-002 |
+| MISSION-STORY-004-S1 | `MISSION-STORY-004` — Chapter 6: Blocked Forward Movement |
+| MISSION-STORY-004-S2 | `MISSION-STORY-004` — Chapter 6: Command Sequence Completion; ADR-002 |
+| MISSION-FE-004.1-S1 | `MISSION-STORY-004` / `MISSION-FE-004.1` — [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [QS-U2](../architecture/10-quality-requirements.md#usability) |
+| MISSION-FE-004.1-S2 | `MISSION-STORY-004` / `MISSION-FE-004.1` — [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution): ordered feedback for every blocked attempt |
+| MISSION-FE-004.1-S3 | `MISSION-STORY-004` / `MISSION-FE-004.1` — [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution): silence on successful commands; [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution): final result |
+| MISSION-BE-004.1-S1 | `MISSION-STORY-004` / `MISSION-BE-004.1` — Chapter 5: Component Interactions; Chapter 6: Runtime Invariants |
+| MISSION-BE-004.2-S1 | `MISSION-STORY-004` / `MISSION-BE-004.2` — Chapter 6: Blocked Forward Movement; ADR-002 |
 | MISSION-INFRA-004.1-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001 and ADR-002](../architecture/09-architecture-decisions.md), [OD-002 Resolution](../architecture/11-risks-and-technical-debts.md#od-002-resolution), [QS-C6](../architecture/10-quality-requirements.md#correctness), [Dockerfile](../../Dockerfile) — direct CLI run with networking disabled |
 | MISSION-INFRA-004.1-S2 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state), [TC-2](../architecture/02-constraints.md#technical-constraints), [Dockerfile](../../Dockerfile) and [requirements.txt](../../requirements.txt) — image build |
 | MISSION-INFRA-004.1-S3 | `MISSION-STORY-004` / `MISSION-INFRA-004.1` — [QS-T1, QS-T2, QS-T3](../architecture/10-quality-requirements.md#testability), [RISK-005](../architecture/11-risks-and-technical-debts.md#risk-005-insufficient-test-coverage), [Dockerfile](../../Dockerfile) and [CI workflow](../../.github/workflows/ci.yml) — pytest run |
 | MISSION-INFRA-004.2-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.2` — [Map](../architecture/05-building-block-view.md#map), [Runtime Invariants](../architecture/06-runtime-view.md#runtime-invariants), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) |
-| MISSION-INFRA-004.3-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.3` — [Quality Goal 5](../architecture/01-introduction-and-goals.md#quality-goals), [QS-U2](../architecture/10-quality-requirements.md#usability); OD-004 remains open |
+| MISSION-INFRA-004.3-S1 | `MISSION-STORY-004` / `MISSION-INFRA-004.3` — [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [QS-U2](../architecture/10-quality-requirements.md#usability) |
 
 ---
 
@@ -378,16 +415,19 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 The following architecture decisions remain open and must not be resolved implicitly through these stories:
 
 - OD-001 — Grid boundary behavior
-- OD-002 — CLI input format and command representation
 - OD-003 — Initial position validation
-- OD-004 — Blocked-movement feedback format and timing
 - OD-005 — Invalid-input handling
 
-Scenarios use descriptive command names rather than defining specific command characters.
+[OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution) and
+[OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution) are resolved
+and govern the CLI fixtures and feedback expectations.
 
 The application must remain consistent with ADR-001 and ADR-002.
 
 ## Implementation Status
+
+**Module 6 — OD-004 acceptance criteria documented.** CLI feedback implementation,
+FE tests, and post-FE Docker observability verification remain pending.
 
 **Module 3 status — requirements documented, not implemented at that stage.**
 
@@ -847,7 +887,7 @@ affect this story. Open decisions must not be resolved implicitly through its sc
 |----|-------------------|-----------|
 | OD-001 | MISSION-BE-002.2: grid boundary behavior when a move-forward would leave the grid | Scenarios use positions that do not reach a grid boundary; boundary behavior is not specified here |
 | OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Resolved in the [architecture](../architecture/11-risks-and-technical-debts.md#od-002-resolution): `Final position: (X, Y); orientation: D` |
-| OD-004 | Blocked-movement feedback during sequence execution | Specified in MISSION-FE-004.1 (MISSION-STORY-004); not re-specified here |
+| OD-004 | Blocked-movement feedback during sequence execution | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution); covered by `MISSION-FE-004.1` and `MISSION-INFRA-004.3-S1`, not re-specified here |
 | OD-005 | Error handling for invalid commands in the sequence | Out of scope; deferred to MISSION-STORY-005 |
 
 **Assumptions:**
