@@ -65,7 +65,7 @@ The [Dockerfile](../../Dockerfile) sets `/app` as the working directory, install
 docker run --rm --network none kata-tests python mars_rover.py --position 0 0 --orientation N --commands FRF --obstacle 0 1
 ```
 
-The explicit command overrides the image's default pytest command. `--network none` disables container networking, and `--rm` removes the container when it exits. The CLI skips the blocked first move and continues as specified by [ADR-002](09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement). Verify exit code `0` and that stdout includes `Final position: (1, 0); orientation: E`. This check does not specify the format or timing of blocked-movement feedback; [OD-004](11-risks-and-technical-debts.md#architectural-decisions-and-open-questions) remains open.
+The explicit command overrides the image's default pytest command. `--network none` disables container networking, and `--rm` removes the container when it exits. The CLI skips the blocked first move and continues as specified by [ADR-002](09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement). Verify exit code `0` and that stdout includes `Final position: (1, 0); orientation: E`. This baseline check does not require blocked-movement feedback. Verify [OD-004](11-risks-and-technical-debts.md#od-004-resolution) separately in `MISSION-INFRA-004.3-S1` after the CLI feedback is implemented.
 
 ### 3. Run pytest in the container (`MISSION-INFRA-004.1-S3`)
 

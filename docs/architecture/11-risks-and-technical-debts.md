@@ -83,7 +83,7 @@ The following questions must be resolved before implementing the affected behavi
 | OD-001 | Grid boundary behavior: what happens when a move-forward command would take the rover off the grid? | Rover movement logic, Mission Controller coordination, Map responsibilities, test cases | Noted in Chapter 8 as undecided. Requires a decision before move-forward can be fully implemented. |
 | OD-002 | CLI input, command representation, and final output format | CLI argument parsing, user documentation, usability | Resolved. See [OD-002 resolution](#od-002-resolution). |
 | OD-003 | Initial position validation: should the application report an error if the rover's initial position coincides with an obstacle? | Mission Controller initialisation logic | Not addressed by the kata. A simple validation rule is sufficient; no structural change required. |
-| OD-004 | Blocked-movement feedback format and timing: when and how does the CLI notify the user that a movement was blocked? | Mission Controller output, Usability quality goal (QS-U2) | Noted in Chapters 8 and 10. The requirement for clear feedback is established; the format remains open. |
+| OD-004 | Blocked-movement feedback format, stream, and timing | CLI output, Usability quality goal (QS-U2) | Resolved. See [OD-004 resolution](#od-004-resolution). |
 | OD-005 | Invalid-input handling: when the application receives malformed input or an unrecognised command, should it terminate processing with an error or attempt to continue? | CLI input validation, Mission Controller coordination, error reporting, usability and correctness | Chapter 8 identifies invalid-input handling as undecided. The behavior should be explicitly defined before implementing input validation. |
 
 ### OD-002 Resolution
@@ -100,6 +100,28 @@ Run `python mars_rover.py` with these arguments:
 The approved final stdout format is `Final position: (X, Y); orientation: D`.
 Printing that result is tracked by `MISSION-FE-002.1-S1`. This decision does
 not change ADR-001 or resolve the invalid-input policy in OD-005.
+
+### OD-004 Resolution
+
+For every forward movement blocked by an obstacle, the CLI writes exactly
+`Blocked movement: obstacle at (X, Y)` followed by a newline to `stderr`.
+`X` and `Y` are the coordinates of the occupied target cell. The CLI emits and
+flushes the line immediately upon detection, before processing the next command
+or, if this is the last command, before printing the final result.
+
+Every blocked attempt produces its own line, in command order, even when
+multiple attempts target the same obstacle. Successful movements and rotations
+produce no blocked-movement feedback.
+
+After processing the commands, the CLI still prints the unchanged OD-002
+result to `stdout`: `Final position: (X, Y); orientation: D` followed by a
+newline. A valid mission exits with code `0` even if movements were blocked.
+
+The CLI owns output formatting; Rover and Map must not print diagnostics
+directly. [ADR-002](09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement)
+still governs skipping the blocked move, preserving rover state, and continuing
+in command order. Invalid-input behavior remains outside this decision and is
+governed by OD-005.
 
 ---
 
@@ -134,6 +156,6 @@ The table below maps the identified risks and open decisions to the quality scen
 | RISK-003 (initial position on obstacle) | Future initial-position validation scenario (to be defined after OD-003 is resolved). | Decide OD-003 before implementing initialisation, then add a corresponding validation test. |
 | RISK-004 (coordination correctness) | QS-C4, QS-C5, QS-C6, QS-C7 | Implement these as tests alongside Mission Controller development. |
 | RISK-005 (test coverage) | QS-T1, QS-T2, QS-T3 | Implement component-level tests before or alongside each component. |
-| OD-004 (blocked-movement feedback) | QS-U2 | Decide format before implementing Mission Controller output. |
+| OD-004 (blocked-movement feedback) | QS-U2 | Implement and verify the approved CLI feedback in `MISSION-FE-004.1-S1`, then verify it in local Docker via `MISSION-INFRA-004.3-S1`. |
 
 The remaining open decisions should be resolved and documented before implementing the affected behavior. If any resolution has significant architectural consequences, a new ADR should be created.
