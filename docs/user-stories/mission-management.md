@@ -952,3 +952,92 @@ not from GitHub Actions. The earlier Module 5 CI run remains historical evidence
 
 This is the second of two Core story bundles for Module 3. With this bundle, the Module 3
 Core documentation is complete.
+
+---
+
+## MISSION-STORY-003: Define Obstacle Positions
+
+**Domain:** MISSION — logical domain within the local CLI\
+**Priority:** Supporting — rank 5\
+**Documentation status:** Approved\
+**Implementation status:** The CLI parses optional, repeatable obstacle coordinates and
+initializes the Map. Existing tests demonstrate empty, single, and multiple-obstacle inputs.
+End-to-end verification of negative obstacle coordinates is pending.
+
+**AS A** rover operator\
+**I WANT** to supply obstacle coordinates when starting a mission\
+**SO THAT** the rover avoids the cells I marked as occupied.
+
+**Dependencies:** The CLI accepts optional, repeatable `--obstacle X Y` arguments under
+[OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution). The Map stores
+those positions in memory for the run, and the Mission Controller queries it before a
+forward move. See [FR-2](../architecture/01-introduction-and-goals.md#functional-requirements)
+and the [Map component](../architecture/05-building-block-view.md#map).
+
+### Acceptance Criteria — E2E
+
+### SCENARIO 1: Use obstacle positions on the negative axes
+**Scenario ID:** `MISSION-STORY-003-S1`
+
+**GIVEN**
+- The rover starts at `(-2, 0)` facing South.
+- The operator supplies `--obstacle -2 -1` and `--obstacle -3 0`. Neither obstacle is at the
+  starting position.
+
+**WHEN**
+- The operator runs `FRF` through the CLI.
+
+**THEN**
+- The first forward attempt is blocked at `(-2, -1)`. The rover turns West, and the second
+  forward attempt is blocked at `(-3, 0)`.
+- The CLI exits with code `0`. `stdout` is exactly `Final position: (-2, 0); orientation: W`
+  followed by a newline.
+- Under [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), `stderr`
+  contains exactly the following two lines in this order, each followed by a newline:
+
+  ```text
+  Blocked movement: obstacle at (-2, -1)
+  Blocked movement: obstacle at (-3, 0)
+  ```
+
+### FE and BE Coverage
+
+**FE:** No new sub-story. The [clear-route and blocked-route subprocess tests](../../tests/test_mission_story_002.py)
+cover omitted and single `--obstacle` inputs. The [existing multi-obstacle test](../../tests/test_mission_fe_004_1.py)
+for `MISSION-FE-004.1-S2` verifies that two supplied obstacles block their respective moves
+and that the clear cell remains traversable. Reuse that scenario for feedback order and
+flush timing.
+
+**BE:** No new sub-story. Reuse [`MISSION-BE-004.1-S1`](#mission-be-0041-check-obstacle-occupancy-before-movement)
+for the exact occupied-cell lookup, no movement call, and unchanged rover state.
+
+### INFRA Coverage
+
+| Concern | Shared evidence or applicability |
+|---|---|
+| Deployment / execution | Reuse `MISSION-INFRA-004.1-S2` (local Docker image build), `MISSION-INFRA-004.1-S1` (direct CLI with `--network none`), and `MISSION-INFRA-004.1-S3` (containerized pytest). Verify them separately for the delivery revision using the [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps). A containerized pytest run does not replace the direct CLI check. |
+| Data store / state | Reuse [`MISSION-INFRA-004.2-S1`](#mission-infra-0042-store-obstacle-data-in-memory) and its [storage test](../../tests/test_mission_infra_004_2.py) for occupied and clear queries against the unchanged in-memory obstacle set. |
+| Event handling | Not applicable. [Command Processing](../architecture/08-cross-cutting-concepts.md#command-processing) is synchronous within one process. |
+| Monitoring / observability | Reuse [`MISSION-INFRA-002.4-S1`](#mission-infra-0024-local-observability-of-command-sequence-execution) for final-state output and [`MISSION-INFRA-004.3-S1`](#mission-infra-0043-provide-local-observability) for blocked-move feedback in local Docker. |
+
+### Traceability
+
+| Scenario or reference | Parent story | Architecture evidence |
+|---|---|---|
+| `MISSION-STORY-003-S1` | `MISSION-STORY-003` | [FR-2 and FR-5](../architecture/01-introduction-and-goals.md#functional-requirements), [OD-001](../architecture/11-risks-and-technical-debts.md#od-001-resolution), [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution), [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution) |
+| `MISSION-FE-004.1-S2`, `MISSION-BE-004.1-S1` | `MISSION-STORY-004` | OD-002, OD-004, [Runtime Scenario 2](../architecture/06-runtime-view.md#scenario-2--blocked-forward-movement) |
+| `MISSION-INFRA-004.2-S1` | `MISSION-STORY-004` | [Map](../architecture/05-building-block-view.md#map), [Obstacle Immutability](../architecture/06-runtime-view.md#runtime-invariants) |
+| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S1`, `MISSION-INFRA-004.1-S3` | `MISSION-STORY-004` | [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) |
+| `MISSION-INFRA-004.3-S1` | `MISSION-STORY-004` | OD-004, [QS-U2](../architecture/10-quality-requirements.md#usability) |
+| `MISSION-INFRA-002.4-S1` | `MISSION-STORY-002` | [QS-U1](../architecture/10-quality-requirements.md#usability), OD-002 |
+
+### Decisions and Verification Status
+
+[OD-003 and OD-005](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions)
+remain unresolved. OD-003 applies when the initial rover position coincides with an
+obstacle; the scenario explicitly excludes that overlap. Malformed input remains outside
+this valid-input scenario under OD-005. Neither decision blocks this bundle.
+
+Add one focused subprocess test for `MISSION-STORY-003-S1` and run it against the existing
+implementation first. If it passes immediately, record coverage-only GREEN. No production
+gap is indicated by inspection; no new test or Docker run is claimed here.
