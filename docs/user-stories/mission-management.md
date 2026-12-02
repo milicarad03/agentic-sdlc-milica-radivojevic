@@ -1063,7 +1063,7 @@ exited `0`. The direct CLI runs are separate evidence from CI's build and pytest
 **Priority:** Supporting — rank 6\
 **Documentation status:** Approved\
 **Implementation status:** Valid initial positions and headings are accepted and covered by
-existing tests. The OD-003 startup guard is not implemented; its verification is pending.
+existing tests. The OD-003 startup guard is implemented and verified locally.
 
 **AS A** rover operator\
 **I WANT** to set the rover's initial position and heading before a mission\
@@ -1141,5 +1141,11 @@ OD-002 successful output or OD-004 in-mission feedback.
 [OD-005](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions)
 remains unresolved and is outside this story.
 
-The CLI subprocess check and internal no-dispatch check verify the same scenario.
-Neither has been implemented or run for this bundle.
+The [scenario test](../../tests/test_mission_story_001.py) verifies the exact CLI contract
+in a subprocess and observes the dispatch entry point separately in-process. Against
+unchanged production code, the CLI exited `0`, printed `Final position: (2, 4); orientation: N`
+to `stdout`, left `stderr` empty, and the dispatch spy recorded one call. After the guard
+was added, both checks passed, and all 27 local tests passed.
+
+Docker verification for this revision is blocked: the image build, network-disabled CLI
+run, and containerized pytest run each failed to access `/var/run/docker.sock`.
