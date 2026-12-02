@@ -47,8 +47,8 @@ Stories in the MISSION domain cover end-to-end user interactions through the CLI
 | Supporting (Final Project) | 6 | 75% |
 | Core bundles documented | 2 | 100% of Core |
 | Core bundles remaining | 0 | — |
-| Supporting bundles documented | 1 | — |
-| Supporting bundles remaining | 5 | — |
+| Supporting bundles documented | 2 | — |
+| Supporting bundles remaining | 4 | — |
 
 The 25% Core figure is the closest sensible approximation of the 20% Pareto heuristic for an
 8-story inventory (20% of 8 = 1.6). Selecting 2 Core stories satisfies the Module 3 goal of
@@ -61,10 +61,12 @@ documenting two Core bundles, both now complete.
 | MISSION-STORY-002 | 3 | 1 | 5 | 2 | 11 |
 | MISSION-STORY-004 | 2 | 3 | 2 | 5 | 12 |
 | ROVER-STORY-001 | 1 | 0 | 0 | 0 | 1 |
-| **Total** | **6** | **4** | **7** | **7** | **24** |
+| ROVER-STORY-002 | 1 | 0 | 0 | 0 | 1 |
+| **Total** | **7** | **4** | **7** | **7** | **25** |
 
 Shared scenarios are counted only in their defining bundles. The two examples in
-`ROVER-STORY-001-S1` count as one scenario. Counts track documentation, not test results.
+each Rover E2E scenario count as one scenario. Reused BE examples do not add to the count.
+Counts track documentation, not test results.
 
 ---
 
@@ -75,7 +77,7 @@ Shared scenarios are counted only in their defining bundles. The two examples in
 | ID | Title | Architecture source | Priority | Class |
 |----|-------|---------------------|----------|-------|
 | ROVER-STORY-001 | [Move Rover Forward](rover.md#rover-story-001-move-rover-forward) | FR-3, FR-4; Ch. 6 Scenario 1; QS-C1; OD-001 | 3 | Supporting — Approved |
-| ROVER-STORY-002 | Rotate Rover 90 Degrees | FR-3, FR-4; Ch. 6 Scenario 3; QS-C2, QS-C3 | 4 | Supporting — Deferred |
+| ROVER-STORY-002 | [Rotate Rover 90 Degrees](rover.md#rover-story-002-rotate-rover-90-degrees) | FR-3, FR-4; Ch. 6 Scenario 3; QS-C2, QS-C3 | 4 | Supporting — Approved |
 
 #### MISSION Domain
 
@@ -164,7 +166,7 @@ criteria.
 | Story ID | Title | Documentation status or blocker |
 |----------|-------|------------|
 | ROVER-STORY-001 | Move Rover Forward | [Approved](rover.md#rover-story-001-move-rover-forward) |
-| ROVER-STORY-002 | Rotate Rover 90 Degrees | — |
+| ROVER-STORY-002 | Rotate Rover 90 Degrees | [Approved](rover.md#rover-story-002-rotate-rover-90-degrees) |
 | MISSION-STORY-001 | Set Initial Rover Position and Orientation | OD-003 (starting on an obstacle only) |
 | MISSION-STORY-003 | Define Obstacle Positions | — |
 | MISSION-STORY-006 | Provide a Command Sequence | — for valid sequences; invalid input is covered by MISSION-STORY-005 |
@@ -177,14 +179,16 @@ criteria.
 | Phase | Stories | Bundles documented | Bundles remaining | Status |
 |-------|---------|-------------------|-------------------|--------|
 | Module 3 | 2 Core | 2 | 0 | **Complete** |
-| Final Project | 6 Supporting | 1 | 5 | In progress |
-| **Total** | **8** | **3** | **5** | — |
+| Final Project | 6 Supporting | 2 | 4 | In progress |
+| **Total** | **8** | **4** | **4** | — |
 
 > **Important:** Story bundle status tracks *documentation progress only*. It does not reflect
 > implementation or test status. For Module 6, all 12 `MISSION-STORY-004` scenarios are
 > verified; see the [implementation evidence](mission-management.md#implementation-status).
 > `ROVER-STORY-001` reuses existing North and East evidence; its South and West
 > E2E examples are [verified](rover.md#decisions-and-verification-status).
+> `ROVER-STORY-002` reuses existing rotation tests; its new E2E and controller-level
+> examples are pending verification.
 
 ---
 
@@ -194,4 +198,4 @@ criteria.
 |------|----------|--------|
 | `docs/user-stories/README.md` | This file — full inventory, Pareto analysis, progress tracking | Exists |
 | `docs/user-stories/mission-management.md` | MISSION-STORY-004 (Core — authored), MISSION-STORY-002 (Core — Module 3); remaining MISSION-prefixed Supporting stories listed in backlog above, bundles deferred to Final Project | Exists |
-| `docs/user-stories/rover.md` | ROVER-STORY-001 (Supporting — approved); ROVER-STORY-002 remains in the backlog | Exists |
+| `docs/user-stories/rover.md` | ROVER-STORY-001 and ROVER-STORY-002 (Supporting — approved) | Exists |

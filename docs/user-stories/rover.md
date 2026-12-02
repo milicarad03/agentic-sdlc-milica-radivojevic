@@ -91,3 +91,101 @@ In separate direct CLI runs with `--network none`, one `F` from `(0, 0)` reporte
 `Final position: (0, -1); orientation: S` and
 `Final position: (-1, 0); orientation: W` for South and West respectively.
 This local CLI evidence is separate from the CI build and pytest run.
+
+---
+
+## ROVER-STORY-002: Rotate Rover 90 Degrees
+
+**Domain:** ROVER — logical component within the local CLI\
+**Priority:** Supporting — rank 4\
+**Documentation status:** Approved\
+**Implementation status:** The Rover implements both turn directions for all four headings.
+Existing tests cover part of the approved behavior; the examples listed below are pending
+verification.
+
+**AS A** rover operator\
+**I WANT** to turn the rover 90 degrees left or right without changing its position\
+**SO THAT** it faces the intended direction for the next move.
+
+**Dependencies:** A valid starting position and heading, the existing `L` and `R` commands,
+and the final-state output defined by [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution).
+The Mission Controller dispatches the turn; the Rover updates its heading without consulting the Map.
+See [Component Interactions](../architecture/05-building-block-view.md#component-interactions).
+
+### Acceptance Criteria — E2E
+
+### SCENARIO 1: Turn in place and report the final heading
+**Scenario ID:** `ROVER-STORY-002-S1`
+
+**GIVEN**
+- The rover is at `(2, 3)` on an empty obstacle map, facing the heading shown below.
+
+**WHEN**
+- The operator runs the single CLI command shown below.
+
+**THEN**
+- The CLI exits with code `0` and prints exactly the expected final state to `stdout`,
+  followed by a newline. The position remains `(2, 3)`.
+
+| Starting heading | Command | Expected `stdout` |
+|---|---|---|
+| South | `L` | `Final position: (2, 3); orientation: E` |
+| West | `R` | `Final position: (2, 3); orientation: N` |
+
+### FE and BE Coverage
+
+**FE:** Reuse [`MISSION-FE-002.1-S1`](mission-management.md#mission-fe-0021-receive-the-rovers-final-position-and-orientation)
+for final-state output. The E2E examples use OD-002; no new FE sub-story applies.
+
+**BE:** Reuse [`MISSION-BE-002.3-S1` and `MISSION-BE-002.3-S2`](mission-management.md#mission-be-0023-apply-a-rotation-command-to-the-rover).
+Both already require a 90-degree turn in the specified direction, unchanged position, no
+Map query, and continued processing. The following are additional verification examples
+of those approved scenarios, not new scenarios.
+
+**GIVEN** the Mission Controller holds a Rover at `(2, 3)` with the heading shown below and
+a Map whose queries can be observed.\
+**WHEN** the controller processes the single rotation command in the row.\
+**THEN** the rover remains at `(2, 3)`, faces the expected heading, and the controller
+makes no Map query.
+
+| Approved BE scenario | Starting heading | Command | Expected heading |
+|---|---|---|---|
+| `MISSION-BE-002.3-S1` | West | `L` | South |
+| `MISSION-BE-002.3-S2` | South | `R` | West |
+
+The [existing rotation tests](../../tests/test_mission_be_002_3.py) assert unchanged
+position for left turns North → West and East → North, and right turns North → East and
+East → South. They invoke the Rover directly, so they do not verify the absence of
+controller Map queries. Reuse the [command-order test](../../tests/test_mission_be_002_1.py)
+and [mixed-command CLI tests](../../tests/test_mission_story_002.py) for continuation after turns.
+
+### INFRA Coverage
+
+| Concern | Shared evidence or applicability |
+|---|---|
+| Deployment / execution | Reuse `MISSION-INFRA-004.1-S2` (local Docker build), `MISSION-INFRA-004.1-S1` (direct CLI with `--network none`), and `MISSION-INFRA-004.1-S3` (containerized pytest). Verify them separately for the delivery revision using the [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps). |
+| Data store / state | Reuse [`MISSION-INFRA-002.2-S1`](mission-management.md#mission-infra-0022-maintain-rover-state-in-memory-during-command-processing) for in-memory rover state. |
+| Event handling | Not applicable. [Command Processing](../architecture/08-cross-cutting-concepts.md#command-processing) is synchronous within one process. |
+| Monitoring / observability | Reuse [`MISSION-INFRA-002.4-S1`](mission-management.md#mission-infra-0024-local-observability-of-command-sequence-execution) for final-state observability. |
+
+### Traceability
+
+| Scenario or reference | Parent story | Architecture evidence |
+|---|---|---|
+| `ROVER-STORY-002-S1` | `ROVER-STORY-002` | [FR-3, FR-4, FR-6](../architecture/01-introduction-and-goals.md#functional-requirements), [DC-2](../architecture/02-constraints.md#domain-constraints), [Runtime Scenario 3](../architecture/06-runtime-view.md#scenario-3--rotation), [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution) |
+| `MISSION-BE-002.3-S1` (West → South), `MISSION-BE-002.3-S2` (South → West) | `MISSION-STORY-002` | [Runtime Scenario 3](../architecture/06-runtime-view.md#scenario-3--rotation), [Command Processing](../architecture/08-cross-cutting-concepts.md#command-processing), [QS-C2 and QS-C3](../architecture/10-quality-requirements.md#correctness) |
+| `MISSION-FE-002.1-S1`, `MISSION-INFRA-002.4-S1` | `MISSION-STORY-002` | [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution), [QS-U1](../architecture/10-quality-requirements.md#usability) |
+| `MISSION-INFRA-002.2-S1` | `MISSION-STORY-002` | [State Management](../architecture/08-cross-cutting-concepts.md#state-management), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) |
+| `MISSION-INFRA-004.1-S1`, `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S3` | `MISSION-STORY-004` | [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) |
+
+### Decisions and Verification Status
+
+No open decision blocks valid rotation. OD-001 does not affect a turn in place; OD-003
+and OD-005 remain open and outside this story. Runtime Scenario 3's “returns confirmation”
+does not specify a separate CLI message or API result; this bundle reuses the final state
+defined by OD-002.
+
+Add only the two E2E examples in one parameterized CLI test and the two BE examples in
+one parameterized controller test. Run them against unchanged production code first.
+If they pass immediately, record coverage-only GREEN. No production change is indicated
+by inspection; no new test or Docker run is claimed here.
