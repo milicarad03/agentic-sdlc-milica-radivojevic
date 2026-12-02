@@ -18,11 +18,11 @@ The application has not yet been implemented. No technical debt has been introdu
 
 | Field | Detail |
 |-------|--------|
-| **Description** | The kata illustrates finite grids but does not define what should happen when a move-forward command would take the rover beyond the map boundary. The architecture does not currently specify boundary behavior. |
-| **Potential impact** | Movement logic in the Rover and obstacle-checking logic in the Mission Controller may need to be extended or modified once a boundary behavior is chosen. Test cases for boundary conditions cannot be written until the behavior is defined. |
-| **Likelihood** | High — boundary behavior must be decided before the move-forward logic can be fully implemented. |
-| **Mitigation** | Decide boundary behavior before implementing move-forward logic. Document the decision in Chapter 8 or as an ADR if the choice has significant architectural consequences (see OD-001). |
-| **Status** | Open. Boundary behavior has not yet been decided. |
+| **Description** | The repository notes that the kata illustrates finite grids. The available requirements do not specify grid bounds or edge behavior. |
+| **Potential impact** | If the original brief requires a finite grid, movement and its verification must be revisited. |
+| **Likelihood** | No conflict is evident in the available requirements; the original brief was unavailable for direct verification. |
+| **Mitigation** | Record the unbounded grid as an approved project assumption in [OD-001](#od-001-resolution). Revisit the decision if the original brief specifies bounds or edge behavior. |
+| **Status** | Addressed for the current project scope by [OD-001](#od-001-resolution). |
 
 ---
 
@@ -80,11 +80,31 @@ The following questions must be resolved before implementing the affected behavi
 
 | ID | Decision Required | Affects | Notes |
 |----|-------------------|---------|-------|
-| OD-001 | Grid boundary behavior: what happens when a move-forward command would take the rover off the grid? | Rover movement logic, Mission Controller coordination, Map responsibilities, test cases | Noted in Chapter 8 as undecided. Requires a decision before move-forward can be fully implemented. |
+| OD-001 | Grid extent and boundary behavior | Rover movement and its verification | Resolved as an approved project assumption. See [OD-001 resolution](#od-001-resolution). |
 | OD-002 | CLI input, command representation, and final output format | CLI argument parsing, user documentation, usability | Resolved. See [OD-002 resolution](#od-002-resolution). |
 | OD-003 | Initial position validation: should the application report an error if the rover's initial position coincides with an obstacle? | Mission Controller initialisation logic | Not addressed by the kata. A simple validation rule is sufficient; no structural change required. |
 | OD-004 | Blocked-movement feedback format, stream, and timing | CLI output, Usability quality goal (QS-U2) | Resolved. See [OD-004 resolution](#od-004-resolution). |
 | OD-005 | Invalid-input handling: when the application receives malformed input or an unrecognised command, should it terminate processing with an error or attempt to continue? | CLI input validation, Mission Controller coordination, error reporting, usability and correctness | Chapter 8 identifies invalid-input handling as undecided. The behavior should be explicitly defined before implementing input validation. |
+
+### OD-001 Resolution
+
+For `ROVER-STORY-001`, the project assumes an unbounded two-dimensional grid of
+integer coordinates. Both axes accept negative coordinates. When its adjacent
+target is clear, the rover advances one cell in its current heading, including
+when crossing zero. There are no grid edges, wrapping, or clamping.
+
+This is an **approved project assumption, not an explicit kata requirement**.
+The original kata brief was not available for direct review. The recorded
+functional requirements and domain constraints specify integer coordinates,
+one-step movement, and obstacle avoidance, but no grid dimensions or edge
+behavior. No conflict was found in those sources. Revisit this decision if the
+original brief specifies bounds or edge behavior.
+
+[ADR-002](09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement)
+still governs skipping a move into an occupied cell and continuing the mission.
+The [OD-002](#od-002-resolution) CLI input and final output contract and the
+[OD-004](#od-004-resolution) obstacle feedback contract are unchanged. OD-003
+and OD-005 remain open.
 
 ### OD-002 Resolution
 
@@ -151,7 +171,7 @@ The table below maps the identified risks and open decisions to the quality scen
 
 | Risk / Open Decision | Related Quality Scenarios | Follow-up Action |
 |----------------------|--------------------------|------------------|
-| RISK-001 (boundary behavior) | QS-C1 (movement), future boundary scenarios | Decide OD-001 before implementing move-forward. |
+| RISK-001 (grid extent) | QS-C1 (movement), ROVER-STORY-001 | Verify forward moves across zero into clear cells when verifying ROVER-STORY-001. |
 | RISK-002 (input format) | QS-S1, QS-S2, QS-U1 | Decide OD-002 before implementing Mission Controller parsing. |
 | RISK-003 (initial position on obstacle) | Future initial-position validation scenario (to be defined after OD-003 is resolved). | Decide OD-003 before implementing initialisation, then add a corresponding validation test. |
 | RISK-004 (coordination correctness) | QS-C4, QS-C5, QS-C6, QS-C7 | Implement these as tests alongside Mission Controller development. |
