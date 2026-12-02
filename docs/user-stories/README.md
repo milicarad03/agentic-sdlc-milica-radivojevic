@@ -188,7 +188,7 @@ criteria.
 > `ROVER-STORY-001` reuses existing North and East evidence; its South and West
 > E2E examples are [verified](rover.md#decisions-and-verification-status).
 > `ROVER-STORY-002` reuses existing rotation tests; its new E2E and controller-level
-> examples are pending verification.
+> examples are [verified](rover.md#decisions-and-verification-status-1).
 
 ---
 

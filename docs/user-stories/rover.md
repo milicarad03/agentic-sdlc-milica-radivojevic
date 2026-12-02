@@ -99,9 +99,8 @@ This local CLI evidence is separate from the CI build and pytest run.
 **Domain:** ROVER — logical component within the local CLI\
 **Priority:** Supporting — rank 4\
 **Documentation status:** Approved\
-**Implementation status:** The Rover implements both turn directions for all four headings.
-Existing tests cover part of the approved behavior; the examples listed below are pending
-verification.
+**Implementation status:** Both turn directions are implemented and verified for all four
+headings. No production change was needed.
 
 **AS A** rover operator\
 **I WANT** to turn the rover 90 degrees left or right without changing its position\
@@ -185,7 +184,21 @@ and OD-005 remain open and outside this story. Runtime Scenario 3's “returns c
 does not specify a separate CLI message or API result; this bundle reuses the final state
 defined by OD-002.
 
-Add only the two E2E examples in one parameterized CLI test and the two BE examples in
-one parameterized controller test. Run them against unchanged production code first.
-If they pass immediately, record coverage-only GREEN. No production change is indicated
-by inspection; no new test or Docker run is claimed here.
+**Coverage-only GREEN:** All four examples passed on their first run against existing
+production code. There was no RED phase or production change. All 25 local regression
+tests and applicable Git hooks passed.
+
+| Scenario | Verification evidence | Commit and Docker CI |
+|---|---|---|
+| `MISSION-BE-002.3-S1` | [Controller test](../../tests/test_mission_be_002_3.py): West + `L` → South, unchanged `(2, 3)`, zero Map queries. | `7b97066` / [CI #46962763114](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46962763114): image built; 22 tests passed. |
+| `MISSION-BE-002.3-S2` | [Controller test](../../tests/test_mission_be_002_3.py): South + `R` → West, unchanged `(2, 3)`, zero Map queries. | `7b18858` / [CI #46962851860](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46962851860): image built; 23 tests passed. |
+| `ROVER-STORY-002-S1` | [Parameterized CLI test](../../tests/test_rover_story_002.py): both approved examples exit `0` and report exact newline-terminated `stdout`. | `f0861ea` / [CI #46962959520](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46962959520): image built; 25 tests passed. |
+
+**User-provided local Docker evidence at `f0861ea`:** The user built image `ae221f48a5e2`
+in Ubuntu and ran the containerized suite: 25 passed in 0.60s. Separate direct
+`--network none` CLI runs at `(2, 3)` reported East for South + `L` and North for
+West + `R`, preserving position and exiting `0` in both cases. The shared
+`MISSION-INFRA-004.1-S1` invocation (`FRF` from `(0, 0)` facing North with the
+obstacle at `(0, 1)`) reported `Blocked movement: obstacle at (0, 1)` and
+`Final position: (1, 0); orientation: E`, and exited `0`. These local CLI runs
+are separate from the CI build and containerized pytest results.
