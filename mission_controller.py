@@ -1,7 +1,8 @@
 class MissionController:
-    def __init__(self, rover, grid_map):
+    def __init__(self, rover, grid_map, *, on_blocked=None):
         self._rover = rover
         self._map = grid_map
+        self._on_blocked = on_blocked
 
     def execute(self, commands):
         """Run commands in order and return the final (x, y, orientation)."""
@@ -10,6 +11,8 @@ class MissionController:
                 cx, cy = self._rover.candidate_position()
                 if not self._map.is_occupied(cx, cy):
                     self._rover.move_forward()
+                elif self._on_blocked is not None:
+                    self._on_blocked(cx, cy)
             elif command == "L":
                 self._rover.rotate_left()
             elif command == "R":

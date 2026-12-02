@@ -1,8 +1,13 @@
 import argparse
+import sys
 
 from map import Map
 from mission_controller import MissionController
 from rover import Rover
+
+
+def _report_blocked_move(x, y):
+    print(f"Blocked movement: obstacle at ({x}, {y})", file=sys.stderr, flush=True)
 
 
 def main():
@@ -20,9 +25,8 @@ def main():
     x, y = args.position
     rover = Rover(x, y, args.orientation)
     grid_map = Map(tuple(position) for position in args.obstacle or ())
-    final_x, final_y, orientation = MissionController(rover, grid_map).execute(
-        args.commands
-    )
+    controller = MissionController(rover, grid_map, on_blocked=_report_blocked_move)
+    final_x, final_y, orientation = controller.execute(args.commands)
     print(f"Final position: ({final_x}, {final_y}); orientation: {orientation}")
 
 

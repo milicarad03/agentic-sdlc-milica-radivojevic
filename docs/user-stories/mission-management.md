@@ -426,18 +426,37 @@ The application must remain consistent with ADR-001 and ADR-002.
 
 ## Implementation Status
 
-**Module 6 — OD-004 acceptance criteria documented.** CLI feedback implementation,
-FE tests, and post-FE Docker observability verification remain pending.
+**Module 6 — implemented and verified: all 12 approved scenarios.** At implementation
+revision `2ead8b3`, all 19 tests passed locally and in Docker. GitHub Actions
+[run #46935490426][story-004-final-ci] verified the image build and containerized pytest,
+not the separate direct CLI invocation.
 
-**Module 3 status — requirements documented, not implemented at that stage.**
+| Scenario | Verification and TDD classification | Increment / CI |
+|---|---|---|
+| `MISSION-INFRA-004.1-S1` | Verification only. The user ran the direct CLI in local Docker with `--network none`, observed the expected final `stdout` and exit code `0`. The [CLI entry-point test](../../tests/test_mission_infra_004_1.py) also checks the final controller state. | User-provided local Docker evidence below |
+| `MISSION-INFRA-004.1-S2` | Verification only. The [Dockerfile](../../Dockerfile) builds `kata-tests` and installs pytest as a test dependency, not a CLI runtime dependency. | User-provided local build and [CI #46935490426][story-004-final-ci] |
+| `MISSION-INFRA-004.1-S3` | Verification only. The image's default pytest command collected and passed all 19 tests, exiting successfully. | [CI #46935490426][story-004-final-ci] |
+| `MISSION-INFRA-004.2-S1` | Coverage-only GREEN. The [storage test](../../tests/test_mission_infra_004_2.py) checks occupied and clear lookups and an unchanged obstacle set; the lookup is in memory with no database access. | `01ab367` / [CI #46932655702](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46932655702) |
+| `MISSION-INFRA-004.3-S1` | Verification only. The user verified exact `stdout`, exact `stderr`, and exit code `0` in the direct network-disabled Docker CLI run. | User-provided local Docker evidence below |
+| `MISSION-BE-004.1-S1` | Coverage-only GREEN. The [occupied-target test](../../tests/test_mission_be_004_1.py) checks the non-mutating candidate calculation, exact occupied lookup, no movement call, and unchanged position and heading. | `0de990e` / [CI #46933769409](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46933769409) |
+| `MISSION-BE-004.2-S1` | Coverage-only GREEN. The [continuation test](../../tests/test_mission_be_004_2.py) checks unchanged state at the block and that the turn and clear move run in order. | `89029d3` / [CI #46934085814](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46934085814) |
+| `MISSION-FE-004.1-S1` | Genuine RED → GREEN. The [flush-before-turn test](../../tests/test_mission_fe_004_1.py) initially found no diagnostic before `R`. The controller now reports blocked coordinates synchronously; the CLI writes and flushes the exact `stderr` line and preserves final `stdout`. The [blocked-route subprocess test](../../tests/test_mission_story_002.py) checks exit code `0`. | `b1e44ec` / [CI #46934611518](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46934611518) |
+| `MISSION-FE-004.1-S2` | Coverage-only GREEN. The [ordered-feedback test](../../tests/test_mission_fe_004_1.py) checks all three `FFRFF` diagnostics, including duplicates, flush timing, and exact `stdout`. A separate direct CLI check confirmed exit code `0`. | `bab7f63` / [CI #46935022644](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46935022644) |
+| `MISSION-FE-004.1-S3` | Coverage-only GREEN. The existing [clear-route subprocess test](../../tests/test_mission_story_002.py) now checks empty `stderr` alongside exact `stdout` and exit code `0`. | `a72a74c` / [CI #46935105351](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46935105351) |
+| `MISSION-STORY-004-S1` | Coverage-only GREEN. The North-facing case of the [occupied-target test](../../tests/test_mission_be_004_1.py) checks one blocked `F`, no movement call, and unchanged North-facing state. | `2ead8b3` / [CI #46935490426][story-004-final-ci] |
+| `MISSION-STORY-004-S2` | Verification only. The [FE-S1 test](../../tests/test_mission_fe_004_1.py) observes the block before the turn; the [continuation test](../../tests/test_mission_be_004_2.py) checks intermediate state, command order and final state; the [blocked-route subprocess test](../../tests/test_mission_story_002.py) checks final `stdout` and exit code `0`. | Existing tests / [CI #46935490426][story-004-final-ci]; no separate commit |
 
-**Module 5 status — partially verified.**
+Coverage-only GREEN tests passed on their first run against existing behavior, with no RED
+phase or production changes. No refactoring was needed for these increments or for FE-S1.
+Verification-only scenarios did not require new tests or separate commits.
 
-The shared Docker infrastructure has been verified through GitHub Actions CI (run `46171607891`). The Docker test execution step completed successfully.
+**User-provided local Docker evidence:** At `2ead8b3`, the user built image `c2d1db29b093`
+as `kata-tests:latest` in an Ubuntu terminal. The documented `FRF` invocation with
+`--network none` exited `0`. Byte-for-byte comparisons confirmed `stdout` was exactly
+`Final position: (1, 0); orientation: E` and `stderr` was exactly
+`Blocked movement: obstacle at (0, 1)`, each with its trailing newline.
 
-However, this does not mean that all application scenarios belonging to `MISSION-STORY-004` have been implemented. The story remains partially completed.
-
-This is one of the two core stories selected for Module 3. The remaining supporting stories are deferred to the final project.
+[story-004-final-ci]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46935490426
 
 ---
 

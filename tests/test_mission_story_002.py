@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 
-def test_mission_story_002_s1_clear_route_reports_final_state():
+def test_mission_story_002_s1_mission_fe_004_1_s3_clear_route_is_silent():
     # GIVEN: A Rover at (0, 0) facing North, with no obstacles.
     entry_point = Path(__file__).resolve().parents[1] / "mars_rover.py"
     args = ["--position", "0", "0", "--orientation", "N", "--commands", "FRF"]
@@ -17,9 +17,10 @@ def test_mission_story_002_s1_clear_route_reports_final_state():
         timeout=10,
     )
 
-    # THEN: The mission succeeds and reports its final position and heading.
+    # THEN: The mission succeeds and reports its final state with no diagnostic.
     assert result.returncode == 0, result.stderr  # nosec B101
     assert result.stdout == "Final position: (1, 1); orientation: E\n"  # nosec B101
+    assert result.stderr == ""  # nosec B101
 
 
 def test_mission_story_002_s2_blocked_move_does_not_end_mission():

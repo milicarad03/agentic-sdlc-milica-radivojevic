@@ -179,8 +179,8 @@ the final project, after relevant open decisions are resolved.
 | **Total** | **8** | **2** | **6** | — |
 
 > **Important:** Story bundle status tracks *documentation progress only*. It does not reflect
-> implementation or test status. The Module 6 OD-004 update documents the acceptance criteria
-> only; CLI feedback and its verification remain pending.
+> implementation or test status. For Module 6, all 12 `MISSION-STORY-004` scenarios are
+> verified; see the [implementation evidence](mission-management.md#implementation-status).
 
 ---
 
