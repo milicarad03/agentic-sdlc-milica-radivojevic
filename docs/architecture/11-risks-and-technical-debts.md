@@ -42,11 +42,11 @@ The application has not yet been implemented. No technical debt has been introdu
 
 | Field | Detail |
 |-------|--------|
-| **Description** | It is not yet decided whether placing the rover's initial position on an obstacle position should be treated as an error or silently accepted. The kata does not address this case. |
-| **Potential impact** | If not handled, an initialisation on an obstacle position could result in an invalid starting state. Inconsistent handling could mislead the user or cause unexpected behavior during command processing. |
-| **Likelihood** | Low in normal use, but the case is easy to trigger with malformed input. The impact of leaving it unhandled is moderate. |
-| **Mitigation** | Decide the initialisation validation rule before implementing the Mission Controller. A simple guard at startup is sufficient; no structural change to the architecture is required. |
-| **Status** | Open. See OD-003. |
+| **Description** | An otherwise valid initial position can coincide with a supplied obstacle. The available kata requirements do not specify how startup handles this overlap. |
+| **Potential impact** | Dispatching commands from an occupied starting cell would violate DC-3. |
+| **Likelihood** | Low in normal use, but valid coordinate arguments can describe an overlap. |
+| **Mitigation** | Reject the mission before dispatch using the existing Map occupancy query, as specified in [OD-003](#od-003-resolution). |
+| **Status** | Policy resolved in OD-003; implementation and verification are pending. |
 
 ---
 
@@ -82,7 +82,7 @@ The following questions must be resolved before implementing the affected behavi
 |----|-------------------|---------|-------|
 | OD-001 | Grid extent and boundary behavior | Rover movement and its verification | Resolved as an approved project assumption. See [OD-001 resolution](#od-001-resolution). |
 | OD-002 | CLI input, command representation, and final output format | CLI argument parsing, user documentation, usability | Resolved. See [OD-002 resolution](#od-002-resolution). |
-| OD-003 | Initial position validation: should the application report an error if the rover's initial position coincides with an obstacle? | Mission Controller initialisation logic | Not addressed by the kata. A simple validation rule is sufficient; no structural change required. |
+| OD-003 | Initial position validation when the rover starts on an obstacle | Mission startup and CLI diagnostics | Resolved as an approved project decision. See [OD-003 resolution](#od-003-resolution). |
 | OD-004 | Blocked-movement feedback format, stream, and timing | CLI output, Usability quality goal (QS-U2) | Resolved. See [OD-004 resolution](#od-004-resolution). |
 | OD-005 | Invalid-input handling: when the application receives malformed input or an unrecognised command, should it terminate processing with an error or attempt to continue? | CLI input validation, Mission Controller coordination, error reporting, usability and correctness | Chapter 8 identifies invalid-input handling as undecided. The behavior should be explicitly defined before implementing input validation. |
 
@@ -103,8 +103,8 @@ original brief specifies bounds or edge behavior.
 [ADR-002](09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement)
 still governs skipping a move into an occupied cell and continuing the mission.
 The [OD-002](#od-002-resolution) CLI input and final output contract and the
-[OD-004](#od-004-resolution) obstacle feedback contract are unchanged. OD-003
-and OD-005 remain open.
+[OD-004](#od-004-resolution) obstacle feedback contract are unchanged.
+[OD-003](#od-003-resolution) governs occupied starting cells separately. OD-005 remains open.
 
 ### OD-002 Resolution
 
@@ -120,6 +120,27 @@ Run `python mars_rover.py` with these arguments:
 The approved final stdout format is `Final position: (X, Y); orientation: D`.
 Printing that result is tracked by `MISSION-FE-002.1-S1`. This decision does
 not change ADR-001 or resolve the invalid-input policy in OD-005.
+
+### OD-003 Resolution
+
+For otherwise valid input, reject the mission if the requested initial rover
+position is occupied by an obstacle. This is an **approved project decision**,
+not an explicit original kata requirement. It enforces
+[DC-3](02-constraints.md#domain-constraints) at startup.
+
+After parsing the inputs and populating the Map, mission startup checks the
+requested position using the existing Map occupancy query, before dispatching
+any command. The Rover does not query the Map. If the position is clear,
+the mission proceeds normally. If the position is occupied:
+
+- No mission commands are dispatched.
+- The CLI exits with code `1` and leaves `stdout` empty.
+- The CLI writes exactly `Invalid initial position: obstacle at (X, Y)` to
+  `stderr`, followed by a newline. `X` and `Y` are the requested initial
+  coordinates. The CLI owns formatting; Rover and Map do not emit diagnostics.
+
+This startup rejection is not an in-mission blocked move. OD-001, OD-002, and
+OD-004 are unchanged. OD-005 remains open for general invalid-input handling.
 
 ### OD-004 Resolution
 
@@ -173,7 +194,7 @@ The table below maps the identified risks and open decisions to the quality scen
 |----------------------|--------------------------|------------------|
 | RISK-001 (grid extent) | QS-C1 (movement), ROVER-STORY-001 | Verify forward moves across zero into clear cells when verifying ROVER-STORY-001. |
 | RISK-002 (input format) | QS-S1, QS-S2, QS-U1 | Decide OD-002 before implementing Mission Controller parsing. |
-| RISK-003 (initial position on obstacle) | Future initial-position validation scenario (to be defined after OD-003 is resolved). | Decide OD-003 before implementing initialisation, then add a corresponding validation test. |
+| RISK-003 (initial position on obstacle) | [DC-3](02-constraints.md#domain-constraints) and [OD-003](#od-003-resolution); verification in `MISSION-STORY-001` | Verify no command is dispatched and the CLI exits with `1`, empty `stdout`, and the exact newline-terminated `stderr` diagnostic. |
 | RISK-004 (coordination correctness) | QS-C4, QS-C5, QS-C6, QS-C7 | Implement these as tests alongside Mission Controller development. |
 | RISK-005 (test coverage) | QS-T1, QS-T2, QS-T3 | Implement component-level tests before or alongside each component. |
 | OD-004 (blocked-movement feedback) | QS-U2 | Implement and verify the approved CLI feedback in `MISSION-FE-004.1-S1`, then verify it in local Docker via `MISSION-INFRA-004.3-S1`. |

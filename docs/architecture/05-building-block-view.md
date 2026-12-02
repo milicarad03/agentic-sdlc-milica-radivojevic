@@ -35,6 +35,7 @@ The Mars Rover CLI is internally structured as three logical components. These c
 **Responsibility:** Entry point and coordinator for the application.
 
 - Receives and parses the user's input: initial position, orientation, obstacle map, and command sequence.
+- At mission startup, checks the requested initial position against the Map using its existing occupancy query. An occupied start is rejected before command dispatch under [OD-003](11-risks-and-technical-debts.md#od-003-resolution); the CLI formats the startup diagnostic.
 - Iterates over the command sequence, dispatching each command.
 - For each move-forward command, queries the Map to determine whether the target position is free before instructing the Rover to move.
 - For rotation commands, instructs the Rover directly without consulting the Map.

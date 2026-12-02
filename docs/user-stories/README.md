@@ -47,8 +47,8 @@ Stories in the MISSION domain cover end-to-end user interactions through the CLI
 | Supporting (Final Project) | 6 | 75% |
 | Core bundles documented | 2 | 100% of Core |
 | Core bundles remaining | 0 | — |
-| Supporting bundles documented | 3 | — |
-| Supporting bundles remaining | 3 | — |
+| Supporting bundles documented | 4 | — |
+| Supporting bundles remaining | 2 | — |
 
 The 25% Core figure is the closest sensible approximation of the 20% Pareto heuristic for an
 8-story inventory (20% of 8 = 1.6). Selecting 2 Core stories satisfies the Module 3 goal of
@@ -63,7 +63,8 @@ documenting two Core bundles, both now complete.
 | ROVER-STORY-001 | 1 | 0 | 0 | 0 | 1 |
 | ROVER-STORY-002 | 1 | 0 | 0 | 0 | 1 |
 | MISSION-STORY-003 | 1 | 0 | 0 | 0 | 1 |
-| **Total** | **8** | **4** | **7** | **7** | **26** |
+| MISSION-STORY-001 | 1 | 0 | 0 | 0 | 1 |
+| **Total** | **9** | **4** | **7** | **7** | **27** |
 
 Shared scenarios are counted only in their defining bundles. The two examples in
 each Rover E2E scenario count as one scenario. Reused BE examples do not add to the count.
@@ -84,7 +85,7 @@ Counts track documentation, not test results.
 
 | ID | Title | Architecture source | Priority | Class |
 |----|-------|---------------------|----------|-------|
-| MISSION-STORY-001 | Set Initial Rover Position and Orientation | FR-1; Ch. 3; Ch. 5 Mission Controller | 6 | Supporting — Deferred |
+| MISSION-STORY-001 | [Set Initial Rover Position and Orientation](mission-management.md#mission-story-001-set-initial-rover-position-and-orientation) | FR-1; Ch. 3; Ch. 5 Mission Controller; OD-002; OD-003 | 6 | Supporting — Approved |
 | MISSION-STORY-002 | Execute Command Sequence and Receive Final State | FR-4, FR-6; Ch. 6 Scenario 4; QS-C6, QS-C7 | 1 | **Core** |
 | MISSION-STORY-003 | [Define Obstacle Positions](mission-management.md#mission-story-003-define-obstacle-positions) | FR-2; Ch. 3; Ch. 5 Map and Mission Controller; OD-001; OD-002 | 5 | Supporting — Approved |
 | MISSION-STORY-004 | Avoid Obstacles and Continue Processing | FR-4, FR-5; ADR-002; Ch. 6 Scenario 2 | 2 | **Core** *(authored)* |
@@ -138,7 +139,7 @@ These decisions affect story specification. Their status is tracked in the
 |----|-------------------|---------|
 | OD-001 | [Resolved as a project assumption](../architecture/11-risks-and-technical-debts.md#od-001-resolution) — unbounded integer grid | `ROVER-STORY-001-S1` |
 | OD-002 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-002-resolution) — CLI arguments, command representation, and final `stdout` format | MISSION-STORY-001, MISSION-STORY-003, MISSION-STORY-006, final-state output |
-| OD-003 | Open — initial position validation when the rover starts on an obstacle | MISSION-STORY-001 overlap criteria; excluded from `MISSION-STORY-003-S1` |
+| OD-003 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-003-resolution) — reject an occupied start before dispatch | `MISSION-STORY-001-S1`; overlap remains outside `MISSION-STORY-003-S1` |
 | OD-004 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution) — one immediate, flushed `stderr` line per obstacle-blocked forward attempt; final `stdout` unchanged | `MISSION-FE-004.1-S1` through `S3`; `MISSION-INFRA-004.3-S1` verifies Docker observability after FE is GREEN |
 | OD-005 | Invalid-input handling: exit immediately or attempt to continue? | MISSION-STORY-005 — deferred until resolved |
 
@@ -168,7 +169,7 @@ criteria.
 |----------|-------|------------|
 | ROVER-STORY-001 | Move Rover Forward | [Approved](rover.md#rover-story-001-move-rover-forward) |
 | ROVER-STORY-002 | Rotate Rover 90 Degrees | [Approved](rover.md#rover-story-002-rotate-rover-90-degrees) |
-| MISSION-STORY-001 | Set Initial Rover Position and Orientation | OD-003 (starting on an obstacle only) |
+| MISSION-STORY-001 | Set Initial Rover Position and Orientation | [Approved](mission-management.md#mission-story-001-set-initial-rover-position-and-orientation) |
 | MISSION-STORY-003 | Define Obstacle Positions | [Approved](mission-management.md#mission-story-003-define-obstacle-positions) |
 | MISSION-STORY-006 | Provide a Command Sequence | — for valid sequences; invalid input is covered by MISSION-STORY-005 |
 | MISSION-STORY-005 | Receive Feedback for Invalid Input | OD-005 (invalid-input handling) |
@@ -180,8 +181,8 @@ criteria.
 | Phase | Stories | Bundles documented | Bundles remaining | Status |
 |-------|---------|-------------------|-------------------|--------|
 | Module 3 | 2 Core | 2 | 0 | **Complete** |
-| Final Project | 6 Supporting | 3 | 3 | In progress |
-| **Total** | **8** | **5** | **3** | — |
+| Final Project | 6 Supporting | 4 | 2 | In progress |
+| **Total** | **8** | **6** | **2** | — |
 
 > **Important:** Story bundle status tracks *documentation progress only*. It does not reflect
 > implementation or test status. For Module 6, all 12 `MISSION-STORY-004` scenarios are
@@ -192,6 +193,8 @@ criteria.
 > examples are [verified](rover.md#decisions-and-verification-status-1).
 > `MISSION-STORY-003` reuses existing obstacle coverage; its negative-coordinate E2E
 > scenario is [verified](mission-management.md#decisions-and-verification-status).
+> `MISSION-STORY-001` reuses valid-start coverage; OD-003 implementation and
+> verification are pending.
 
 ---
 
@@ -200,5 +203,5 @@ criteria.
 | File | Contents | Status |
 |------|----------|--------|
 | `docs/user-stories/README.md` | This file — full inventory, Pareto analysis, progress tracking | Exists |
-| `docs/user-stories/mission-management.md` | MISSION-STORY-004 and MISSION-STORY-002 (Core); MISSION-STORY-003 (Supporting — approved) | Exists |
+| `docs/user-stories/mission-management.md` | MISSION-STORY-004 and MISSION-STORY-002 (Core); MISSION-STORY-003 and MISSION-STORY-001 (Supporting — approved) | Exists |
 | `docs/user-stories/rover.md` | ROVER-STORY-001 and ROVER-STORY-002 (Supporting — approved) | Exists |
