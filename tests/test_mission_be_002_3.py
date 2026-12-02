@@ -53,7 +53,10 @@ def test_mission_be_002_3_s2_right_turn_east_to_south_keeps_position():
 
 @pytest.mark.parametrize(
     ("heading", "command", "expected_heading"),
-    [pytest.param("W", "L", "S", id="mission_be_002_3_s1_left_from_west")],
+    [
+        pytest.param("W", "L", "S", id="mission_be_002_3_s1_left_from_west"),
+        pytest.param("S", "R", "W", id="mission_be_002_3_s2_right_from_south"),
+    ],
 )
 def test_mission_be_002_3_s1_s2_turn_keeps_position_without_map_query(
     heading, command, expected_heading
