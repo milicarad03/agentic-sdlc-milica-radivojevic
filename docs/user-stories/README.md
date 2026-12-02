@@ -44,10 +44,11 @@ Stories in the MISSION domain cover end-to-end user interactions through the CLI
 |--------|-------|------------|
 | Total original stories | 8 | 100% |
 | Core (Module 3) | 2 | 25% |
-| Supporting (deferred — Final Project) | 6 | 75% |
+| Supporting (Final Project) | 6 | 75% |
 | Core bundles documented | 2 | 100% of Core |
 | Core bundles remaining | 0 | — |
-| Supporting bundles deferred to Final Project | 6 | — |
+| Supporting bundles documented | 1 | — |
+| Supporting bundles remaining | 5 | — |
 
 The 25% Core figure is the closest sensible approximation of the 20% Pareto heuristic for an
 8-story inventory (20% of 8 = 1.6). Selecting 2 Core stories satisfies the Module 3 goal of
@@ -59,10 +60,11 @@ documenting two Core bundles, both now complete.
 |--------|---------------:|---------:|---:|------:|------:|
 | MISSION-STORY-002 | 3 | 1 | 5 | 2 | 11 |
 | MISSION-STORY-004 | 2 | 3 | 2 | 5 | 12 |
-| **Total** | **5** | **4** | **7** | **7** | **23** |
+| ROVER-STORY-001 | 1 | 0 | 0 | 0 | 1 |
+| **Total** | **6** | **4** | **7** | **7** | **24** |
 
-Shared Docker scenarios are counted once, under `MISSION-STORY-004`. The six Supporting
-stories have no authored scenarios yet. Counts track documentation, not test results.
+Shared scenarios are counted only in their defining bundles. The two examples in
+`ROVER-STORY-001-S1` count as one scenario. Counts track documentation, not test results.
 
 ---
 
@@ -72,7 +74,7 @@ stories have no authored scenarios yet. Counts track documentation, not test res
 
 | ID | Title | Architecture source | Priority | Class |
 |----|-------|---------------------|----------|-------|
-| ROVER-STORY-001 | Move Rover Forward | FR-3, FR-4; Ch. 6 Scenario 1; QS-C1 | 3 | Supporting — Deferred |
+| ROVER-STORY-001 | [Move Rover Forward](rover.md#rover-story-001-move-rover-forward) | FR-3, FR-4; Ch. 6 Scenario 1; QS-C1; OD-001 | 3 | Supporting — Approved |
 | ROVER-STORY-002 | Rotate Rover 90 Degrees | FR-3, FR-4; Ch. 6 Scenario 3; QS-C2, QS-C3 | 4 | Supporting — Deferred |
 
 #### MISSION Domain
@@ -131,7 +133,7 @@ These decisions affect story specification. Their status is tracked in the
 
 | OD | Decision and status | Affects |
 |----|-------------------|---------|
-| OD-001 | Grid boundary behavior: what happens when a move would cross the grid boundary? | ROVER-STORY-001 boundary scenarios |
+| OD-001 | [Resolved as a project assumption](../architecture/11-risks-and-technical-debts.md#od-001-resolution) — unbounded integer grid | `ROVER-STORY-001-S1` |
 | OD-002 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-002-resolution) — CLI arguments, command representation, and final `stdout` format | MISSION-STORY-001, MISSION-STORY-003, MISSION-STORY-006, final-state output |
 | OD-003 | Initial position validation: error if rover starts on an obstacle? | No current story — excluded until resolved |
 | OD-004 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution) — one immediate, flushed `stderr` line per obstacle-blocked forward attempt; final `stdout` unchanged | `MISSION-FE-004.1-S1` through `S3`; `MISSION-INFRA-004.3-S1` verifies Docker observability after FE is GREEN |
@@ -156,12 +158,12 @@ is complete.
 
 ## Final Project Scope — Supporting Story Backlog
 
-The following stories are listed here for traceability. Full bundles will be generated during
-the final project, after relevant open decisions are resolved.
+Supporting bundles are approved individually. Unresolved decisions block only the affected
+criteria.
 
-| Story ID | Title | Blocked by |
+| Story ID | Title | Documentation status or blocker |
 |----------|-------|------------|
-| ROVER-STORY-001 | Move Rover Forward | OD-001 (boundary scenarios) |
+| ROVER-STORY-001 | Move Rover Forward | [Approved](rover.md#rover-story-001-move-rover-forward) |
 | ROVER-STORY-002 | Rotate Rover 90 Degrees | — |
 | MISSION-STORY-001 | Set Initial Rover Position and Orientation | OD-003 (starting on an obstacle only) |
 | MISSION-STORY-003 | Define Obstacle Positions | — |
@@ -175,12 +177,14 @@ the final project, after relevant open decisions are resolved.
 | Phase | Stories | Bundles documented | Bundles remaining | Status |
 |-------|---------|-------------------|-------------------|--------|
 | Module 3 | 2 Core | 2 | 0 | **Complete** |
-| Final Project | 6 Supporting | 0 | 6 | Deferred |
-| **Total** | **8** | **2** | **6** | — |
+| Final Project | 6 Supporting | 1 | 5 | In progress |
+| **Total** | **8** | **3** | **5** | — |
 
 > **Important:** Story bundle status tracks *documentation progress only*. It does not reflect
 > implementation or test status. For Module 6, all 12 `MISSION-STORY-004` scenarios are
 > verified; see the [implementation evidence](mission-management.md#implementation-status).
+> `ROVER-STORY-001` reuses existing North and East evidence; its South and West
+> E2E examples are pending verification.
 
 ---
 
@@ -190,4 +194,4 @@ the final project, after relevant open decisions are resolved.
 |------|----------|--------|
 | `docs/user-stories/README.md` | This file — full inventory, Pareto analysis, progress tracking | Exists |
 | `docs/user-stories/mission-management.md` | MISSION-STORY-004 (Core — authored), MISSION-STORY-002 (Core — Module 3); remaining MISSION-prefixed Supporting stories listed in backlog above, bundles deferred to Final Project | Exists |
-| `docs/user-stories/rover.md` | ROVER-STORY-001, ROVER-STORY-002 — planned for Final Project | Does not exist yet |
+| `docs/user-stories/rover.md` | ROVER-STORY-001 (Supporting — approved); ROVER-STORY-002 remains in the backlog | Exists |

@@ -9,7 +9,7 @@ This chapter documents the concepts, principles, and rules that apply across the
 The following concepts form the shared vocabulary of the system. All components use these concepts consistently.
 
 **Position**
-A position is a pair of integer coordinates (x, y) identifying a cell on the grid. Obstacle locations are also expressed as positions. The original kata illustrates finite grid maps but does not explicitly define how movement beyond the map boundaries should be handled. Grid boundary behavior has not yet been decided and should not be assumed to be unlimited or restricted without an explicit decision.
+A position is a pair of integer coordinates (x, y) identifying a cell on the grid. Obstacle locations use the same coordinates. Under the approved [OD-001 project assumption](11-risks-and-technical-debts.md#od-001-resolution), the grid is unbounded, negative coordinates are valid on both axes, and crossing zero into a clear cell is ordinary movement.
 
 **Orientation**
 The rover faces one of four cardinal directions: North, East, South, or West. Orientation determines which grid cell a forward movement would reach.
