@@ -47,8 +47,8 @@ Stories in the MISSION domain cover end-to-end user interactions through the CLI
 | Supporting (Final Project) | 6 | 75% |
 | Core bundles documented | 2 | 100% of Core |
 | Core bundles remaining | 0 | — |
-| Supporting bundles documented | 4 | — |
-| Supporting bundles remaining | 2 | — |
+| Supporting bundles documented | 5 | — |
+| Supporting bundles remaining | 1 | — |
 
 The 25% Core figure is the closest sensible approximation of the 20% Pareto heuristic for an
 8-story inventory (20% of 8 = 1.6). Selecting 2 Core stories satisfies the Module 3 goal of
@@ -64,6 +64,7 @@ documenting two Core bundles, both now complete.
 | ROVER-STORY-002 | 1 | 0 | 0 | 0 | 1 |
 | MISSION-STORY-003 | 1 | 0 | 0 | 0 | 1 |
 | MISSION-STORY-001 | 1 | 0 | 0 | 0 | 1 |
+| MISSION-STORY-006 (reference-only) | 0 | 0 | 0 | 0 | 0 |
 | **Total** | **9** | **4** | **7** | **7** | **27** |
 
 Shared scenarios are counted only in their defining bundles. The two examples in
@@ -90,7 +91,7 @@ Counts track documentation, not test results.
 | MISSION-STORY-003 | [Define Obstacle Positions](mission-management.md#mission-story-003-define-obstacle-positions) | FR-2; Ch. 3; Ch. 5 Map and Mission Controller; OD-001; OD-002 | 5 | Supporting — Approved |
 | MISSION-STORY-004 | Avoid Obstacles and Continue Processing | FR-4, FR-5; ADR-002; Ch. 6 Scenario 2 | 2 | **Core** *(authored)* |
 | MISSION-STORY-005 | Receive Feedback for Invalid Input | OD-005; RISK-002; Ch. 8 Input Validation | 8 | Supporting — Deferred |
-| MISSION-STORY-006 | Provide a Command Sequence | FR-3; Ch. 3; Ch. 5 Mission Controller; OD-002 | 7 | Supporting — Deferred |
+| MISSION-STORY-006 | [Provide a Command Sequence](mission-management.md#mission-story-006-provide-a-command-sequence) | FR-3; Ch. 3; Ch. 5 Mission Controller; OD-002 | 7 | Supporting — Approved |
 
 ---
 
@@ -104,7 +105,7 @@ Counts track documentation, not test results.
 | 4 | ROVER-STORY-002 | Rotation is required for directional navigation and all multi-step scenarios. Surfaces as BE sub-stories within MISSION-STORY-002. |
 | 5 | MISSION-STORY-003 | Supplies the obstacle map used by Core missions. The approved bundle reuses Core occupancy and storage coverage and specifies one E2E scenario for negative obstacle coordinates. |
 | 6 | MISSION-STORY-001 | Initial rover state is the entry point for every run. Surfaces as a precondition in MISSION-STORY-002 scenarios. OD-002 affects input format. |
-| 7 | MISSION-STORY-006 | Command sequence acceptance is a prerequisite for execution. The bundle remains deferred; OD-002 now defines valid sequences, which are exercised by MISSION-STORY-002. |
+| 7 | MISSION-STORY-006 | Command sequence acceptance is a prerequisite for execution. The approved reference-only bundle covers valid sequences defined by OD-002 and reuses Core and Rover scenarios. |
 | 8 | MISSION-STORY-005 | Valid error handling requires OD-005 to be resolved before full specification is possible. Lowest MVP priority. |
 
 ---
@@ -171,7 +172,7 @@ criteria.
 | ROVER-STORY-002 | Rotate Rover 90 Degrees | [Approved](rover.md#rover-story-002-rotate-rover-90-degrees) |
 | MISSION-STORY-001 | Set Initial Rover Position and Orientation | [Approved](mission-management.md#mission-story-001-set-initial-rover-position-and-orientation) |
 | MISSION-STORY-003 | Define Obstacle Positions | [Approved](mission-management.md#mission-story-003-define-obstacle-positions) |
-| MISSION-STORY-006 | Provide a Command Sequence | — for valid sequences; invalid input is covered by MISSION-STORY-005 |
+| MISSION-STORY-006 | Provide a Command Sequence | [Approved — reference-only](mission-management.md#mission-story-006-provide-a-command-sequence); invalid input remains deferred to MISSION-STORY-005 |
 | MISSION-STORY-005 | Receive Feedback for Invalid Input | OD-005 (invalid-input handling) |
 
 ---
@@ -181,8 +182,8 @@ criteria.
 | Phase | Stories | Bundles documented | Bundles remaining | Status |
 |-------|---------|-------------------|-------------------|--------|
 | Module 3 | 2 Core | 2 | 0 | **Complete** |
-| Final Project | 6 Supporting | 4 | 2 | In progress |
-| **Total** | **8** | **6** | **2** | — |
+| Final Project | 6 Supporting | 5 | 1 | In progress |
+| **Total** | **8** | **7** | **1** | — |
 
 > **Important:** Story bundle status tracks *documentation progress only*. It does not reflect
 > implementation or test status. For Module 6, all 12 `MISSION-STORY-004` scenarios are
@@ -196,6 +197,8 @@ criteria.
 > `MISSION-STORY-001` reuses valid-start coverage. Its OD-003 startup rejection is
 > implemented and [verified locally and in Docker](mission-management.md#decisions-and-verification-status-1)
 > under [Issue #26](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/26).
+> `MISSION-STORY-006` is implemented for valid input and reuses [existing test evidence](mission-management.md#mission-story-006-provide-a-command-sequence).
+> No new scenarios or tests were needed; shared local Docker verification remains required for delivery.
 
 ---
 
@@ -204,5 +207,5 @@ criteria.
 | File | Contents | Status |
 |------|----------|--------|
 | `docs/user-stories/README.md` | This file — full inventory, Pareto analysis, progress tracking | Exists |
-| `docs/user-stories/mission-management.md` | MISSION-STORY-004 and MISSION-STORY-002 (Core); MISSION-STORY-003 and MISSION-STORY-001 (Supporting — approved) | Exists |
+| `docs/user-stories/mission-management.md` | MISSION-STORY-004 and MISSION-STORY-002 (Core); MISSION-STORY-003, MISSION-STORY-001, and MISSION-STORY-006 (Supporting — approved) | Exists |
 | `docs/user-stories/rover.md` | ROVER-STORY-001 and ROVER-STORY-002 (Supporting — approved) | Exists |
