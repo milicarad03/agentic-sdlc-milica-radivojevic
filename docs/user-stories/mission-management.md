@@ -1173,9 +1173,8 @@ stream, ordering, and flush timing.
 **Domain:** MISSION — logical domain within the local CLI\
 **Priority:** Supporting — rank 7\
 **Documentation status:** Approved\
-**Implementation status:** Valid command-sequence input is already implemented.
-Verification reuses existing test assertions; no new tests were added or run during
-requirements review.
+**Implementation status:** Existing valid command-sequence input was verified without
+production changes, new tests, or a new RED/GREEN cycle.
 
 **AS A** rover operator\
 **I WANT** to provide an ordered command sequence when starting a mission\
@@ -1230,6 +1229,27 @@ This bundle references approved GIVEN–WHEN–THEN scenarios below; it introduc
 | `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S1`, `MISSION-INFRA-004.1-S3` | `MISSION-STORY-004` | Shared local Docker checks as above. [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state). |
 | `MISSION-INFRA-002.2-S1`, `MISSION-INFRA-002.4-S1` | `MISSION-STORY-002` | Shared runtime state and final stdout. [State Management](../architecture/08-cross-cutting-concepts.md#state-management), ADR-001, [QS-U1](../architecture/10-quality-requirements.md#usability). |
 | `MISSION-INFRA-004.3-S1` | `MISSION-STORY-004` | Shared local blocked-movement feedback. [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [QS-U2](../architecture/10-quality-requirements.md#usability). |
+
+### Verification Results
+
+**Verification-only at `f4376ca`:** All 14 focused tests and all 27 regression tests
+passed. The referenced assertions cover valid single and mixed CLI sequences, ordered
+dispatch, continuation after a blocked move, and final output. [Push CI](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46978430802)
+also built the Docker image and passed all 27 containerized tests.
+
+**User-reported local Ubuntu Docker checks at clean revision `f4376ca`:**
+
+| Shared scenario | Result |
+|---|---|
+| `MISSION-INFRA-004.1-S2` — image build | Built image `cd2af7945dab`. |
+| `MISSION-INFRA-004.1-S1` — direct CLI with `--network none` | With start `(0, 0)`, heading `N`, commands `FRF`, and obstacle `(0, 1)`, the terminal displayed `Blocked movement: obstacle at (0, 1)` and `Final position: (1, 0); orientation: E`; exit `0`. |
+| `MISSION-INFRA-004.1-S3` — containerized pytest | All 27 tests passed in 0.33s. |
+
+The Docker terminal output confirms the displayed lines and exit status. The existing
+automated OD-004 tests separately verify diagnostic output, order, and flush timing.
+The verification follow-up changes only the story and inventory Markdown; runtime code,
+tests, dependencies, and Docker configuration are unchanged from `f4376ca`, so the
+reported local Docker evidence applies without a repeat run.
 
 ### Open Decisions
 

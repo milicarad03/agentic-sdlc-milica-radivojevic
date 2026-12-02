@@ -197,8 +197,9 @@ criteria.
 > `MISSION-STORY-001` reuses valid-start coverage. Its OD-003 startup rejection is
 > implemented and [verified locally and in Docker](mission-management.md#decisions-and-verification-status-1)
 > under [Issue #26](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/26).
-> `MISSION-STORY-006` is implemented for valid input and reuses [existing test evidence](mission-management.md#mission-story-006-provide-a-command-sequence).
-> No new scenarios or tests were needed; shared local Docker verification remains required for delivery.
+> `MISSION-STORY-006` reuses existing valid-input coverage. [Verification-only results](mission-management.md#verification-results)
+> record 14 focused and 27 regression tests passing and the shared local Docker checks
+> under [Issue #28](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/28).
 
 ---
 
