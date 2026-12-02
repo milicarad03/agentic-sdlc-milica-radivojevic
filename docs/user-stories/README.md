@@ -184,7 +184,7 @@ criteria.
 > implementation or test status. For Module 6, all 12 `MISSION-STORY-004` scenarios are
 > verified; see the [implementation evidence](mission-management.md#implementation-status).
 > `ROVER-STORY-001` reuses existing North and East evidence; its South and West
-> E2E examples are pending verification.
+> E2E examples are [verified](rover.md#decisions-and-verification-status).
 
 ---
 

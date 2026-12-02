@@ -5,8 +5,8 @@
 **Domain:** ROVER — logical component within the local CLI\
 **Priority:** Supporting — rank 3\
 **Documentation status:** Approved\
-**Implementation status:** Forward movement exists for all four headings. North and East have
-existing test evidence; South and West verification is pending.
+**Implementation status:** Existing forward movement is verified for all four headings.
+No production change was needed.
 
 **AS A** rover operator\
 **I WANT** the rover to advance one cell in its current heading when the target is clear\
@@ -49,7 +49,7 @@ queries; the Mission Controller coordinates them. See
 |---|---|
 | North | [`MISSION-BE-002.2-S1`](mission-management.md#mission-be-0022-apply-a-move-forward-command-to-the-rover): the [single-forward test](../../tests/test_mission_be_002_2.py) asserts `(0, 1, "N")` after one `F`. |
 | East | [`MISSION-BE-004.2-S1`](mission-management.md#mission-be-0042-continue-processing-after-blocked-movement): the [continuation test](../../tests/test_mission_be_004_2.py) shows that the only applied `F` starts at `(0, 0)` facing East and ends at `(1, 0, "E")`. |
-| South and West | `ROVER-STORY-001-S1` checks the resulting movement and heading through the CLI, Mission Controller, Map, and Rover. Both examples are pending verification; no duplicate BE tests are needed. |
+| South and West | The [parameterized CLI test](../../tests/test_rover_story_001.py) verifies both examples of `ROVER-STORY-001-S1` through the CLI, Mission Controller, Map, and Rover. |
 | Occupied target | [`MISSION-STORY-004-S1`](mission-management.md#mission-story-004-avoid-obstacles-and-continue-processing) and [`MISSION-BE-004.1-S1`](mission-management.md#mission-be-0041-check-obstacle-occupancy-before-movement) cover the occupied lookup, no movement call, and unchanged rover state. |
 
 ### INFRA Coverage
@@ -77,6 +77,17 @@ queries; the Mission Controller coordinates them. See
 unbounded integer grid as an approved project assumption, not an explicit kata requirement.
 OD-003 and OD-005 remain open and outside this valid-input scenario.
 
-Add only the South and West examples in one parameterized CLI test. Run them against the
-existing implementation first. Record coverage-only GREEN if both pass immediately. No
-production change is indicated by inspection, and no new test or Docker run is claimed here.
+**Coverage-only GREEN:** Both `ROVER-STORY-001-S1` examples passed on their first run
+against the existing implementation in `a0878a5`. The test asserts exit code `0` and
+exact newline-terminated `stdout`. There was no RED phase, production change, or
+refactoring. All 21 local regression tests and applicable Git hooks passed.
+
+**GitHub Actions:** [Run #46955386431](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46955386431)
+built the Docker image and passed all 21 containerized tests for `a0878a5`.
+
+**User-provided local Docker evidence:** The user built `kata-tests` in Ubuntu (image
+`ecfdd15e0d4d`) and ran the default containerized pytest command: 21 passed in 0.48s.
+In separate direct CLI runs with `--network none`, one `F` from `(0, 0)` reported
+`Final position: (0, -1); orientation: S` and
+`Final position: (-1, 0); orientation: W` for South and West respectively.
+This local CLI evidence is separate from the CI build and pytest run.
