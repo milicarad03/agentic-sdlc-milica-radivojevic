@@ -1,14 +1,21 @@
 from unittest.mock import Mock
 
+import pytest
+
 from map import Map
 from mission_controller import MissionController
 from rover import Rover
 
 
-def test_mission_be_004_1_s1_occupied_target_blocks_move(monkeypatch):
-    # GIVEN: The rover faces east with an obstacle one cell ahead.
-    start = (3, 4, "E")
-    target = (4, 4)
+@pytest.mark.parametrize(
+    ("start", "target"),
+    [
+        pytest.param((3, 4, "E"), (4, 4), id="east"),
+        pytest.param((3, 4, "N"), (3, 5), id="mission_story_004_s1_north"),
+    ],
+)
+def test_mission_be_004_1_s1_occupied_target_blocks_move(monkeypatch, start, target):
+    # GIVEN: The rover starts away from the boundary with an obstacle one cell ahead.
     rover = Rover(*start)
     grid_map = Map({target})
     controller = MissionController(rover, grid_map)
