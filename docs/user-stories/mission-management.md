@@ -1063,7 +1063,7 @@ exited `0`. The direct CLI runs are separate evidence from CI's build and pytest
 **Priority:** Supporting — rank 6\
 **Documentation status:** Approved\
 **Implementation status:** Valid initial positions and headings are accepted and covered by
-existing tests. The OD-003 startup guard is implemented and verified locally.
+existing tests. The OD-003 startup guard is implemented and verified locally and in Docker.
 
 **AS A** rover operator\
 **I WANT** to set the rover's initial position and heading before a mission\
@@ -1142,10 +1142,26 @@ OD-002 successful output or OD-004 in-mission feedback.
 remains unresolved and is outside this story.
 
 The [scenario test](../../tests/test_mission_story_001.py) verifies the exact CLI contract
-in a subprocess and observes the dispatch entry point separately in-process. Against
-unchanged production code, the CLI exited `0`, printed `Final position: (2, 4); orientation: N`
-to `stdout`, left `stderr` empty, and the dispatch spy recorded one call. After the guard
-was added, both checks passed, and all 27 local tests passed.
+in a subprocess and observes the dispatch entry point separately in-process.
 
-Docker verification for this revision is blocked: the image build, network-disabled CLI
-run, and containerized pytest run each failed to access `/var/run/docker.sock`.
+- **RED (unchanged production code at `4e68f6a`):** The CLI exited `0`, printed
+  `Final position: (2, 4); orientation: N` to `stdout`, and left `stderr` empty.
+  The dispatch spy recorded one call to `MissionController.execute`.
+- **GREEN (`19fbc4b`):** The CLI exited `1` with empty `stdout` and exactly
+  `Invalid initial position: obstacle at (2, 3)` plus a newline on `stderr`.
+  The dispatch spy recorded zero calls. All 27 local tests and applicable Git hooks
+  passed. No production refactoring was needed.
+
+**User-provided Ubuntu Docker verification for `19fbc4b`:** The agent could not access
+`/var/run/docker.sock`; the user completed the following checks from their own terminal.
+
+| Check | Result |
+|---|---|
+| Shared `MISSION-INFRA-004.1-S2` — image build | Built image `f2705da2b601`. |
+| Shared `MISSION-INFRA-004.1-S3` — containerized pytest | 27 passed in 0.31s. |
+| `MISSION-STORY-001-S1` — direct CLI with `--network none` | With start `(2, 3)`, heading `N`, command `F`, and obstacle `(2, 3)`, the terminal displayed `Invalid initial position: obstacle at (2, 3)`; exit `1`. |
+| Shared `MISSION-INFRA-004.1-S1` — direct CLI with `--network none` | With start `(0, 0)`, heading `N`, commands `FRF`, and obstacle `(0, 1)`, the terminal displayed `Final position: (1, 0); orientation: E`, then `Blocked movement: obstacle at (0, 1)`; exit `0`. |
+
+Terminal display order is not evidence of emission order across `stdout` and `stderr`.
+The automated tests separately verify the rejection streams and the OD-004 diagnostic
+stream, ordering, and flush timing.

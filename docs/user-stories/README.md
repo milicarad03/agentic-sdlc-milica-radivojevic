@@ -193,8 +193,9 @@ criteria.
 > examples are [verified](rover.md#decisions-and-verification-status-1).
 > `MISSION-STORY-003` reuses existing obstacle coverage; its negative-coordinate E2E
 > scenario is [verified](mission-management.md#decisions-and-verification-status).
-> `MISSION-STORY-001` reuses valid-start coverage; OD-003 implementation and
-> verification are pending.
+> `MISSION-STORY-001` reuses valid-start coverage. Its OD-003 startup rejection is
+> implemented and [verified locally and in Docker](mission-management.md#decisions-and-verification-status-1)
+> under [Issue #26](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/26).
 
 ---
 
