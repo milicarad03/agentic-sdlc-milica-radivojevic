@@ -961,8 +961,8 @@ Core documentation is complete.
 **Priority:** Supporting — rank 5\
 **Documentation status:** Approved\
 **Implementation status:** The CLI parses optional, repeatable obstacle coordinates and
-initializes the Map. Existing tests demonstrate empty, single, and multiple-obstacle inputs.
-End-to-end verification of negative obstacle coordinates is pending.
+initializes the Map. Existing tests cover empty, single, and multiple-obstacle inputs.
+The negative-coordinate E2E scenario is verified; no production change was needed.
 
 **AS A** rover operator\
 **I WANT** to supply obstacle coordinates when starting a mission\
@@ -1038,6 +1038,19 @@ remain unresolved. OD-003 applies when the initial rover position coincides with
 obstacle; the scenario explicitly excludes that overlap. Malformed input remains outside
 this valid-input scenario under OD-005. Neither decision blocks this bundle.
 
-Add one focused subprocess test for `MISSION-STORY-003-S1` and run it against the existing
-implementation first. If it passes immediately, record coverage-only GREEN. No production
-gap is indicated by inspection; no new test or Docker run is claimed here.
+**Coverage-only GREEN:** The [E2E test](../../tests/test_mission_story_003.py) for
+`MISSION-STORY-003-S1` passed on its first run against unchanged production code
+(`6e2836a`). It checks exit code `0` and exact `stdout` and ordered `stderr`, including
+trailing newlines. No RED phase, production change, or refactoring occurred. All 26
+local regression tests and applicable Git hooks passed.
+
+**GitHub Actions:** [Run #46966666705](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46966666705)
+built the Docker image and passed all 26 containerized tests for `6e2836a`.
+
+**User-provided local Docker evidence:** The user built image `6f733376f1f8` in
+Ubuntu and ran containerized pytest: 26 passed in 0.31s. The separate direct
+`--network none` run of `MISSION-STORY-003-S1` reported the two blocks at
+`(-2, -1)` and `(-3, 0)` in order, finished at `(-2, 0)` facing West, and
+exited `0`. The shared `MISSION-INFRA-004.1-S1` direct network-disabled `FRF`
+run reported the block at `(0, 1)`, finished at `(1, 0)` facing East, and
+exited `0`. The direct CLI runs are separate evidence from CI's build and pytest.

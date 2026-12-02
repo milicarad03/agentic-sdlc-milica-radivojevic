@@ -191,7 +191,7 @@ criteria.
 > `ROVER-STORY-002` reuses existing rotation tests; its new E2E and controller-level
 > examples are [verified](rover.md#decisions-and-verification-status-1).
 > `MISSION-STORY-003` reuses existing obstacle coverage; its negative-coordinate E2E
-> scenario is pending verification.
+> scenario is [verified](mission-management.md#decisions-and-verification-status).
 
 ---
 
