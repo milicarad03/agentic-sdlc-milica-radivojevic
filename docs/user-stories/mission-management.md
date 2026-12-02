@@ -1165,3 +1165,96 @@ in a subprocess and observes the dispatch entry point separately in-process.
 Terminal display order is not evidence of emission order across `stdout` and `stderr`.
 The automated tests separately verify the rejection streams and the OD-004 diagnostic
 stream, ordering, and flush timing.
+
+---
+
+## MISSION-STORY-006: Provide a Command Sequence
+
+**Domain:** MISSION — logical domain within the local CLI\
+**Priority:** Supporting — rank 7\
+**Documentation status:** Approved\
+**Implementation status:** Existing valid command-sequence input was verified without
+production changes, new tests, or a new RED/GREEN cycle.
+
+**AS A** rover operator\
+**I WANT** to provide an ordered command sequence when starting a mission\
+**SO THAT** the rover attempts my instructions in the order I intended.
+
+**Dependencies:** An accepted initial position and orientation from
+[`MISSION-STORY-001`](#mission-story-001-set-initial-rover-position-and-orientation)
+and an obstacle map as defined by
+[`MISSION-STORY-003`](#mission-story-003-define-obstacle-positions). This story supplies the
+input that [`MISSION-STORY-002`](#mission-story-002-execute-command-sequence-and-receive-final-state)
+executes.
+
+### Acceptance Criteria — Existing Scenarios
+
+- With otherwise valid mission inputs and a clear starting cell, the CLI accepts
+  `--commands SEQUENCE` as one non-empty string of uppercase `F` (forward), `L` (left),
+  and `R` (right) with no separators. Both single-command and mixed sequences are
+  supported under [FR-3](../architecture/01-introduction-and-goals.md#functional-requirements)
+  and [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution).
+- The CLI passes the submitted sequence to the Mission Controller, which processes
+  commands in submission order. An obstacle-blocked move is skipped without ending
+  the sequence, and the completed mission reports the final state under the existing
+  OD-002 output contract.
+
+This bundle references approved GIVEN–WHEN–THEN scenarios below; it introduces none.
+
+### FE and BE Coverage
+
+- **FE:** No separate sub-story. The existing E2E scenarios exercise the actual
+  `--commands` option. `MISSION-FE-002.1-S1` covers exact final-state stdout.
+- **BE:** No separate sub-story. `MISSION-BE-002.1-S1` observes dispatch order and
+  count directly. `MISSION-STORY-002-S2` covers continuation after a blocked move.
+
+### INFRA Coverage
+
+| Concern | Shared coverage or applicability |
+|---|---|
+| Deployment / execution | Reuse `MISSION-INFRA-004.1-S2` (local `docker build -t kata-tests .`), `MISSION-INFRA-004.1-S1` (direct CLI override with `--network none` and `--commands FRF`, expected final stdout and exit `0`), and `MISSION-INFRA-004.1-S3` (`docker run --rm kata-tests`, default pytest command and exit status). Record separate evidence for the delivery revision per the [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps). Neither CI nor a host run replaces the direct local Docker CLI check. If Docker is unavailable, report verification as blocked. |
+| Data store / state | Reuse `MISSION-INFRA-002.2-S1` for in-memory state. There is no command history or persistence. |
+| Event handling | Not applicable. [Command Processing](../architecture/08-cross-cutting-concepts.md#command-processing) is synchronous within one process. |
+| Monitoring / observability | Reuse `MISSION-INFRA-002.4-S1` for final stdout and `MISSION-INFRA-004.3-S1` for local blocked-movement feedback. |
+
+### Traceability and Verification
+
+| Existing scenario | Parent story | Evidence and architecture reference |
+|---|---|---|
+| `MISSION-STORY-002-S1`, `MISSION-STORY-002-S3` | `MISSION-STORY-002` | [CLI subprocess tests](../../tests/test_mission_story_002.py) submit `FRF` and `FRFLF`, assert exit `0`, and check exact final stdout for `(1, 1), E` and `(1, 1), N` respectively. The mixed sequence exercises all three symbols and repeated `F`. [FR-3](../architecture/01-introduction-and-goals.md#functional-requirements), [Business Context](../architecture/03-context-and-scope.md#business-context), OD-002, [QS-C7](../architecture/10-quality-requirements.md#correctness). |
+| `ROVER-STORY-001-S1`, `ROVER-STORY-002-S1` | `ROVER-STORY-001`, `ROVER-STORY-002`, respectively | [Forward](../../tests/test_rover_story_001.py) and [rotation](../../tests/test_rover_story_002.py) subprocess tests cover single-command `F`, `L`, and `R` inputs with exit `0` and exact final stdout. FR-3, OD-002. |
+| `MISSION-FE-002.1-S1` | `MISSION-STORY-002` | [CLI output test](../../tests/test_mission_fe_002_1.py) asserts exact final-state stdout. OD-002, [QS-U1](../architecture/10-quality-requirements.md#usability). |
+| `MISSION-BE-002.1-S1` | `MISSION-STORY-002` | [Dispatch test](../../tests/test_mission_be_002_1.py) observes `move_forward`, `rotate_right`, and `move_forward`, once per submitted command in order. This is controller evidence, not CLI parsing evidence. [Mission Controller](../architecture/05-building-block-view.md#mission-controller), [Runtime Scenario 4](../architecture/06-runtime-view.md#scenario-4--command-sequence-completion). |
+| `MISSION-STORY-002-S2` | `MISSION-STORY-002` | The [blocked-route subprocess test](../../tests/test_mission_story_002.py) submits `FRF` and checks exit `0` and exact final stdout for `(1, 0), E`. [ADR-002](../architecture/09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement), [QS-C6](../architecture/10-quality-requirements.md#correctness). |
+| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S1`, `MISSION-INFRA-004.1-S3` | `MISSION-STORY-004` | Shared local Docker checks as above. [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state). |
+| `MISSION-INFRA-002.2-S1`, `MISSION-INFRA-002.4-S1` | `MISSION-STORY-002` | Shared runtime state and final stdout. [State Management](../architecture/08-cross-cutting-concepts.md#state-management), ADR-001, [QS-U1](../architecture/10-quality-requirements.md#usability). |
+| `MISSION-INFRA-004.3-S1` | `MISSION-STORY-004` | Shared local blocked-movement feedback. [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [QS-U2](../architecture/10-quality-requirements.md#usability). |
+
+### Verification Results
+
+**Verification-only at `f4376ca`:** All 14 focused tests and all 27 regression tests
+passed. The referenced assertions cover valid single and mixed CLI sequences, ordered
+dispatch, continuation after a blocked move, and final output. [Push CI](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46978430802)
+also built the Docker image and passed all 27 containerized tests.
+
+**User-reported local Ubuntu Docker checks at clean revision `f4376ca`:**
+
+| Shared scenario | Result |
+|---|---|
+| `MISSION-INFRA-004.1-S2` — image build | Built image `cd2af7945dab`. |
+| `MISSION-INFRA-004.1-S1` — direct CLI with `--network none` | With start `(0, 0)`, heading `N`, commands `FRF`, and obstacle `(0, 1)`, the terminal displayed `Blocked movement: obstacle at (0, 1)` and `Final position: (1, 0); orientation: E`; exit `0`. |
+| `MISSION-INFRA-004.1-S3` — containerized pytest | All 27 tests passed in 0.33s. |
+
+The Docker terminal output confirms the displayed lines and exit status. The existing
+automated OD-004 tests separately verify diagnostic output, order, and flush timing.
+The verification follow-up changes only the story and inventory Markdown; runtime code,
+tests, dependencies, and Docker configuration are unchanged from `f4376ca`, so the
+reported local Docker evidence applies without a repeat run.
+
+### Open Decisions
+
+No unresolved decision blocks valid command-sequence input. OD-002 defines the valid
+format, but does not specify the response to an omitted or empty sequence, separators,
+lowercase, or unknown commands. [OD-005](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions)
+remains unresolved and is deferred to `MISSION-STORY-005`. Existing parser and controller
+behavior for invalid input is not an approved contract.
