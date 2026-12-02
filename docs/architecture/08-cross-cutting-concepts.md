@@ -72,16 +72,16 @@ The Mars Rover kata does not specify detailed rules for invalid input. The follo
 
 **Established by the kata and approved decisions:**
 - The application accepts an initial position, orientation, obstacle map, and command sequence as inputs.
+- For otherwise valid input, mission startup checks the requested initial position using the existing Map occupancy query before dispatching commands. Under [OD-003](11-risks-and-technical-debts.md#od-003-resolution), an occupied start is rejected without dispatch: the CLI exits `1`, leaves `stdout` empty, and writes the specified startup diagnostic to `stderr`. The Rover does not query the Map.
 - A move-forward command that would place the rover on an obstacle is skipped, and command processing continues. The blocked movement does not change the rover's position or orientation. The CLI reports each block on `stderr` as specified by [OD-004](11-risks-and-technical-debts.md#od-004-resolution); Rover and Map do not print diagnostics.
 
 **Reasonable architectural principles (not yet fully specified):**
 - Invalid or unrecognised inputs (such as an unrecognised command or a malformed position) should be reported clearly to the user rather than causing silent failures or unhandled exceptions.
 - The application should not crash on invalid input if that can be avoided with straightforward validation at the input boundary (the Mission Controller).
 
-**Not yet decided:**
-- The exact format of error messages.
-- Whether the application exits immediately on invalid input or attempts to continue.
-- Whether the initial rover position coinciding with an obstacle position is treated as an error.
+**Not yet decided (OD-005):**
+- The exact format of diagnostics for malformed or unrecognized input.
+- Whether the application exits immediately on such input or attempts to continue.
 
 These details are implementation decisions to be made during development. They do not affect the core architecture.
 

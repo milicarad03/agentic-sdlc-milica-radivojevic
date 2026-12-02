@@ -26,6 +26,10 @@ def main():
     rover = Rover(x, y, args.orientation)
     grid_map = Map(tuple(position) for position in args.obstacle or ())
     controller = MissionController(rover, grid_map, on_blocked=_report_blocked_move)
+    if controller.is_initial_position_occupied():
+        print(f"Invalid initial position: obstacle at ({x}, {y})", file=sys.stderr)
+        raise SystemExit(1)
+
     final_x, final_y, orientation = controller.execute(args.commands)
     print(f"Final position: ({final_x}, {final_y}); orientation: {orientation}")
 

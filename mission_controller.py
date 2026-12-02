@@ -4,6 +4,9 @@ class MissionController:
         self._map = grid_map
         self._on_blocked = on_blocked
 
+    def is_initial_position_occupied(self):
+        return self._map.is_occupied(self._rover.x, self._rover.y)
+
     def execute(self, commands):
         """Run commands in order and return the final (x, y, orientation)."""
         for command in commands:

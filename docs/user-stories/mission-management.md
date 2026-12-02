@@ -1054,3 +1054,114 @@ Ubuntu and ran containerized pytest: 26 passed in 0.31s. The separate direct
 exited `0`. The shared `MISSION-INFRA-004.1-S1` direct network-disabled `FRF`
 run reported the block at `(0, 1)`, finished at `(1, 0)` facing East, and
 exited `0`. The direct CLI runs are separate evidence from CI's build and pytest.
+
+---
+
+## MISSION-STORY-001: Set Initial Rover Position and Orientation
+
+**Domain:** MISSION — logical domain within the local CLI\
+**Priority:** Supporting — rank 6\
+**Documentation status:** Approved\
+**Implementation status:** Valid initial positions and headings are accepted and covered by
+existing tests. The OD-003 startup guard is implemented and verified locally and in Docker.
+
+**AS A** rover operator\
+**I WANT** to set the rover's initial position and heading before a mission\
+**SO THAT** its commands start from the cell and direction I intended.
+
+**Dependencies:** A position and cardinal heading supplied under
+[OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution), the obstacle
+map from [`MISSION-STORY-003`](#mission-story-003-define-obstacle-positions), and the
+existing final-state reporting contract. See
+[FR-1](../architecture/01-introduction-and-goals.md#functional-requirements) and
+[Business Context](../architecture/03-context-and-scope.md#business-context).
+
+### Acceptance Criteria — E2E
+
+### SCENARIO 1: Reject a mission that starts on an obstacle
+**Scenario ID:** `MISSION-STORY-001-S1`
+
+**GIVEN**
+- The operator supplies initial position `(2, 3)`, heading `N`, obstacle `(2, 3)`,
+  and command `F`. All input is otherwise valid.
+
+**WHEN**
+- The operator starts the mission through the CLI.
+
+**THEN**
+- The mission is rejected before any command is dispatched.
+- The CLI exits with code `1` and `stdout` is empty.
+- `stderr` is exactly `Invalid initial position: obstacle at (2, 3)` followed by a
+  newline.
+
+### FE and BE Coverage
+
+**FE:** Reuse [`MISSION-FE-002.1-S1`](#mission-fe-0021-receive-the-rovers-final-position-and-orientation)
+for successful final-state reporting. The startup diagnostic is covered by
+`MISSION-STORY-001-S1`; no separate FE sub-story applies.
+
+**BE:** Reuse [`MISSION-INFRA-004.2-S1`](#mission-infra-0042-store-obstacle-data-in-memory)
+and the [Map occupancy test evidence](../../tests/test_mission_infra_004_2.py). The
+distinct requirement is the timing of the lookup and rejection: mission startup uses
+the existing Map occupancy query before dispatch. The Rover does not query the Map.
+This is verified under `MISSION-STORY-001-S1`; no separate BE scenario is needed.
+
+**Valid-start evidence:** The [rotation CLI tests](../../tests/test_rover_story_002.py)
+assert successful turns from the supplied position `(2, 3)` and different headings.
+The [negative-obstacle CLI test](../../tests/test_mission_story_003.py) verifies that
+the supplied start at `(-2, 0)` facing South determines both blocked target cells
+and the resulting heading. No new valid-start scenario is needed.
+
+### INFRA Coverage
+
+| Concern | Shared evidence or applicability |
+|---|---|
+| Deployment / execution | Verify the delivery revision using `MISSION-INFRA-004.1-S2` (local Docker image build), `MISSION-INFRA-004.1-S1` (direct CLI with `--network none`), and `MISSION-INFRA-004.1-S3` (containerized pytest). Run the three checks separately per [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps); pytest does not replace the direct CLI check. |
+| Data store / state | Reuse [`MISSION-INFRA-002.2-S1`](#mission-infra-0022-maintain-rover-state-in-memory-during-command-processing) for in-memory rover state and `MISSION-INFRA-004.2-S1` for in-memory obstacle state. |
+| Event handling | Not applicable. [Command Processing](../architecture/08-cross-cutting-concepts.md#command-processing) is synchronous within one process. |
+| Monitoring / observability | Reuse [`MISSION-INFRA-002.4-S1`](#mission-infra-0024-local-observability-of-command-sequence-execution) for successful final-state output. The new startup diagnostic is verified by `MISSION-STORY-001-S1`. |
+
+### Traceability and Verification
+
+| Scenario or reference | Parent story | Verification and architecture evidence |
+|---|---|---|
+| `MISSION-STORY-001-S1` — CLI contract | `MISSION-STORY-001` | Run the approved fixture through a CLI subprocess and assert exit code `1`, empty `stdout`, and exact newline-terminated `stderr`. [FR-1](../architecture/01-introduction-and-goals.md#functional-requirements), [DC-3](../architecture/02-constraints.md#domain-constraints), [OD-003](../architecture/11-risks-and-technical-debts.md#od-003-resolution). |
+| `MISSION-STORY-001-S1` — no dispatch | `MISSION-STORY-001` | Use the same fixture in a focused startup-path check. Observe the mission dispatch entry point and assert zero calls. Do not infer no dispatch from subprocess output alone. [Mission Controller](../architecture/05-building-block-view.md#mission-controller), [Input Validation and Error Handling](../architecture/08-cross-cutting-concepts.md#input-validation-and-error-handling), OD-003. |
+| `ROVER-STORY-002-S1`, `MISSION-STORY-003-S1` | `ROVER-STORY-002`, `MISSION-STORY-003`, respectively | Reused valid-start evidence. FR-1, [Business Context](../architecture/03-context-and-scope.md#business-context), [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution). |
+| `MISSION-FE-002.1-S1`, `MISSION-INFRA-002.4-S1` | `MISSION-STORY-002` | OD-002 and [QS-U1](../architecture/10-quality-requirements.md#usability). |
+| `MISSION-INFRA-002.2-S1` | `MISSION-STORY-002` | [State Management](../architecture/08-cross-cutting-concepts.md#state-management), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state). |
+| `MISSION-INFRA-004.2-S1` | `MISSION-STORY-004` | [Map](../architecture/05-building-block-view.md#map), [Runtime Invariants](../architecture/06-runtime-view.md#runtime-invariants), ADR-001. |
+| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S1`, `MISSION-INFRA-004.1-S3` | `MISSION-STORY-004` | [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), ADR-001. |
+
+### Decisions and Verification Status
+
+[OD-003](../architecture/11-risks-and-technical-debts.md#od-003-resolution) is an approved
+project decision for occupied starts with otherwise valid input. It does not change
+OD-002 successful output or OD-004 in-mission feedback.
+[OD-005](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions)
+remains unresolved and is outside this story.
+
+The [scenario test](../../tests/test_mission_story_001.py) verifies the exact CLI contract
+in a subprocess and observes the dispatch entry point separately in-process.
+
+- **RED (unchanged production code at `4e68f6a`):** The CLI exited `0`, printed
+  `Final position: (2, 4); orientation: N` to `stdout`, and left `stderr` empty.
+  The dispatch spy recorded one call to `MissionController.execute`.
+- **GREEN (`19fbc4b`):** The CLI exited `1` with empty `stdout` and exactly
+  `Invalid initial position: obstacle at (2, 3)` plus a newline on `stderr`.
+  The dispatch spy recorded zero calls. All 27 local tests and applicable Git hooks
+  passed. No production refactoring was needed.
+
+**User-provided Ubuntu Docker verification for `19fbc4b`:** The agent could not access
+`/var/run/docker.sock`; the user completed the following checks from their own terminal.
+
+| Check | Result |
+|---|---|
+| Shared `MISSION-INFRA-004.1-S2` — image build | Built image `f2705da2b601`. |
+| Shared `MISSION-INFRA-004.1-S3` — containerized pytest | 27 passed in 0.31s. |
+| `MISSION-STORY-001-S1` — direct CLI with `--network none` | With start `(2, 3)`, heading `N`, command `F`, and obstacle `(2, 3)`, the terminal displayed `Invalid initial position: obstacle at (2, 3)`; exit `1`. |
+| Shared `MISSION-INFRA-004.1-S1` — direct CLI with `--network none` | With start `(0, 0)`, heading `N`, commands `FRF`, and obstacle `(0, 1)`, the terminal displayed `Final position: (1, 0); orientation: E`, then `Blocked movement: obstacle at (0, 1)`; exit `0`. |
+
+Terminal display order is not evidence of emission order across `stdout` and `stderr`.
+The automated tests separately verify the rejection streams and the OD-004 diagnostic
+stream, ordering, and flush timing.
