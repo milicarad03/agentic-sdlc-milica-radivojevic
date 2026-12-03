@@ -11,6 +11,21 @@ Software Factory**. It brings together the course work on Git, architecture,
 requirements, CI/CD, and test-driven and behavior-driven development.
 Final delivery is tracked in [issue #13](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/13).
 
+## Course progress
+
+| Module | Status |
+|---|---|
+| Module 1 — Git workflow | Completed |
+| Module 2 — Architecture | Completed |
+| Module 3 — Requirements | Completed |
+| Module 4 — CI/CD | Completed |
+| Module 5 — TDD/BDD | Completed; implementation merged in PR #12 |
+| Module 6 — Final project | Implementation complete; final delivery and review tracked in issue #13 |
+
+The completion status refers to delivered project work. Historical TDD
+limitations and verification evidence are recorded in
+[Project Verification](docs/verification.md).
+
 ## Features
 
 - Navigate an unbounded integer grid, including negative coordinates.
