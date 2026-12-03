@@ -68,22 +68,39 @@ No state is written to disk. There is no persistence between runs, and no histor
 
 ## Input Validation and Error Handling
 
-The Mars Rover kata does not specify detailed rules for invalid input. The following distinguishes what is established from what remains open.
+The kata does not specify a detailed invalid-input policy. The approved
+[OD-005 project decision](11-risks-and-technical-debts.md#od-005-resolution) defines
+that policy. [MISSION-STORY-005](../user-stories/mission-management.md#verification-results-1)
+implemented and verified it on the feature branch; it has not been merged.
 
-**Established by the kata and approved decisions:**
-- The application accepts an initial position, orientation, obstacle map, and command sequence as inputs.
-- For otherwise valid input, mission startup checks the requested initial position using the existing Map occupancy query before dispatching commands. Under [OD-003](11-risks-and-technical-debts.md#od-003-resolution), an occupied start is rejected without dispatch: the CLI exits `1`, leaves `stdout` empty, and writes the specified startup diagnostic to `stderr`. The Rover does not query the Map.
-- A move-forward command that would place the rover on an obstacle is skipped, and command processing continues. The blocked movement does not change the rover's position or orientation. The CLI reports each block on `stderr` as specified by [OD-004](11-risks-and-technical-debts.md#od-004-resolution); Rover and Map do not print diagnostics.
+1. **Validate at the CLI boundary before mission startup.** Reuse the existing parser
+   and its error path. Check the [OD-002 input format](11-risks-and-technical-debts.md#od-002-resolution):
+   a required pair of integer position coordinates, a required orientation of `N`, `E`,
+   `S`, or `W`, two integers per optional repeatable obstacle, and one required
+   non-empty sequence of uppercase `F`, `L`, and `R` without separators. Negative
+   coordinates remain valid under OD-001. Reject unknown options, abbreviated long
+   options, and stray positional arguments; preserve help and repeated-option behavior.
+   Validate the entire command value without executing a valid prefix. On malformed
+   input, exit `2` with empty `stdout`, a human-readable diagnosis on `stderr`, no
+   traceback, and no command dispatch. An invalid sequence value must include the
+   stable reason `--commands must be a non-empty string containing only F, L, and R`;
+   parser banners and other implementation-specific wording are not fixed.
+2. **Check startup occupancy only after input validation succeeds.** Under
+   [OD-003](11-risks-and-technical-debts.md#od-003-resolution), mission startup checks
+   the requested initial position through the Mission Controller and existing Map
+   query. An occupied start exits `1` with empty `stdout` and the exact OD-003
+   diagnostic on `stderr`; no commands are dispatched. If input is malformed, the
+   CLI reports that input error without checking occupancy.
+3. **Continue after a blocked move in a valid mission.** Under
+   [OD-004](11-risks-and-technical-debts.md#od-004-resolution), the CLI emits and
+   flushes the specified `stderr` line before the next command or final output.
+   The controller skips only the blocked move, preserving position and orientation.
+   The completed mission exits `0` and reports its final state under OD-002.
 
-**Reasonable architectural principles (not yet fully specified):**
-- Invalid or unrecognised inputs (such as an unrecognised command or a malformed position) should be reported clearly to the user rather than causing silent failures or unhandled exceptions.
-- The application should not crash on invalid input if that can be avoided with straightforward validation at the input boundary (the Mission Controller).
-
-**Not yet decided (OD-005):**
-- The exact format of diagnostics for malformed or unrecognized input.
-- Whether the application exits immediately on such input or attempts to continue.
-
-These details are implementation decisions to be made during development. They do not affect the core architecture.
+The CLI owns input validation and diagnostic formatting. The Mission Controller
+coordinates startup and execution; the Rover does not query the Map, and neither
+prints diagnostics. OD-005 adds no runtime dependency and does not change these
+component responsibilities.
 
 ---
 

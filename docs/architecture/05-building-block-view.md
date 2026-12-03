@@ -30,16 +30,22 @@ The Mars Rover CLI is internally structured as three logical components. These c
 
 ![Mars Rover Component Diagram](diagrams/c4-component.svg)
 
+The CLI entry point owns argument parsing and diagnostic formatting. Under
+[OD-005](11-risks-and-technical-debts.md#od-005-resolution), the CLI must reject
+malformed input before mission startup, including before the OD-003 occupancy
+check. [MISSION-STORY-005](../user-stories/mission-management.md#verification-results-1)
+implemented and verified the policy on the feature branch; it has not been merged.
+
 ### Mission Controller
 
-**Responsibility:** Entry point and coordinator for the application.
+**Responsibility:** Mission startup and command execution coordination.
 
-- Receives and parses the user's input: initial position, orientation, obstacle map, and command sequence.
+- Receives the initialized Rover and Map and the command sequence from the CLI. It does not parse command-line arguments or format diagnostics.
 - At mission startup, checks the requested initial position against the Map using its existing occupancy query. An occupied start is rejected before command dispatch under [OD-003](11-risks-and-technical-debts.md#od-003-resolution); the CLI formats the startup diagnostic.
 - Iterates over the command sequence, dispatching each command.
 - For each move-forward command, queries the Map to determine whether the target position is free before instructing the Rover to move.
 - For rotation commands, instructs the Rover directly without consulting the Map.
-- Returns the rover's resulting position and orientation to the user.
+- Returns the rover's resulting position and orientation to the CLI for reporting.
 
 The Mission Controller holds no domain logic for movement or grid rules. Its role is coordination.
 

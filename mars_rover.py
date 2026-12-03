@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 
 from map import Map
@@ -11,16 +12,25 @@ def _report_blocked_move(x, y):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run a Mars Rover mission.")
+    parser = argparse.ArgumentParser(
+        description="Run a Mars Rover mission.", allow_abbrev=False
+    )
     parser.add_argument(
         "--position", nargs=2, type=int, metavar=("X", "Y"), required=True
     )
-    parser.add_argument("--orientation", choices="NESW", metavar="D", required=True)
+    parser.add_argument(
+        "--orientation", choices=tuple("NESW"), metavar="D", required=True
+    )
     parser.add_argument("--commands", metavar="SEQUENCE", required=True)
     parser.add_argument(
         "--obstacle", nargs=2, type=int, metavar=("X", "Y"), action="append"
     )
     args = parser.parse_args()
+
+    if not re.fullmatch(r"[FLR]+", args.commands):
+        parser.error(
+            "--commands must be a non-empty string containing only F, L, and R"
+        )
 
     x, y = args.position
     rover = Rover(x, y, args.orientation)
