@@ -43,8 +43,9 @@ The Mars Rover System is accessed exclusively through a Python command-line inte
 
 | Interaction | Technology | Description |
 |-------------|------------|-------------|
-| User input | CLI (stdin / arguments) | The user provides the initial position, orientation, obstacle map, and command sequence at the command line. |
+| User input | Command-line arguments (`argv`) | The user supplies the initial position, orientation, obstacle locations (if any), and command sequence as arguments. The CLI does not read mission input from standard input. |
 | System output | CLI (stdout) | The system prints the rover's resulting position and orientation to standard output. |
+| Diagnostics | CLI (stderr) | The CLI reports an occupied starting position ([OD-003](11-risks-and-technical-debts.md#od-003-resolution)), blocked movement ([OD-004](11-risks-and-technical-debts.md#od-004-resolution)), and malformed input ([OD-005](11-risks-and-technical-debts.md#od-005-resolution)) on standard error. |
 
 No external APIs, databases, message brokers, or network services are involved. All state exists in memory for the duration of a single run and is discarded when the process exits.
 
