@@ -133,3 +133,29 @@ def test_mission_story_005_s1_rejects_bad_args(args, diagnostic, monkeypatch, ca
     assert outcome == (2, "", 0, 0), stderr  # nosec B101
     assert stderr and diagnostic in stderr.splitlines()[-1]  # nosec B101
     assert "Traceback" not in stderr  # nosec B101
+
+
+@pytest.mark.parametrize(
+    ("sequence", "obstacle"),
+    [
+        pytest.param("", (), id="empty-command-value"),
+        pytest.param("f", (), id="lowercase-command"),
+        pytest.param("F,R", (), id="comma-separator"),
+        pytest.param("F R", (), id="space-separator"),
+        pytest.param("FXR", (), id="valid-prefix"),
+        pytest.param("FXR", _OCCUPIED, id="invalid-sequence-with-occupied-start"),
+    ],
+)
+def test_mission_story_005_s2_rejects_sequence(sequence, obstacle, monkeypatch, capsys):
+    # GIVEN: Valid syntax but an invalid command value, even at an occupied start.
+    args = _POSITION + _ORIENTATION + ("--commands", sequence) + obstacle
+
+    # WHEN: The operator invokes the CLI.
+    outcome, stderr = _run_cli(args, monkeypatch, capsys)
+
+    # THEN: The CLI rejects the sequence before checking occupancy or dispatching.
+    assert outcome == (2, "", 0, 0), stderr  # nosec B101
+    reason = "--commands must be a non-empty string containing only F, L, and R"
+    assert reason in stderr  # nosec B101
+    assert "Invalid initial position:" not in stderr  # nosec B101
+    assert "Traceback" not in stderr  # nosec B101

@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 
 from map import Map
@@ -25,6 +26,11 @@ def main():
         "--obstacle", nargs=2, type=int, metavar=("X", "Y"), action="append"
     )
     args = parser.parse_args()
+
+    if not re.fullmatch(r"[FLR]+", args.commands):
+        parser.error(
+            "--commands must be a non-empty string containing only F, L, and R"
+        )
 
     x, y = args.position
     rover = Rover(x, y, args.orientation)
