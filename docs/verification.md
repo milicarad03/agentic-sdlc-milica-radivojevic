@@ -13,7 +13,8 @@ The Architecture Agent maintained the arc42 chapters, diagrams, and decisions.
 The Requirements Agent mapped approved stories and scenarios to that
 architecture. The TDD/BDD Agent tested each behavior against the existing code,
 implemented missing behavior, and ran regressions. The CI/CD Agent maintained
-the Docker build-and-test workflow. The Git Agent coordinated issues, branches,
+the Docker build-and-test workflow and the Sphinx documentation deployment
+pipeline. The Git Agent coordinated issues, branches,
 commits, CI checks, and PR delivery. Human review approved scope and merges;
 the user supplied direct local Docker evidence where agent access was blocked.
 
@@ -54,6 +55,7 @@ scenario implementation.
   current Docker workflow runs on branch pushes and PRs to `main`; it does not
   exercise the separate direct CLI command. The baseline run also reported a
   non-blocking Node.js 20 deprecation warning for `actions/checkout@v4`.
+  PR #33 subsequently upgraded the checkout action to address this warning.
 
 ## Docker verification
 
@@ -68,19 +70,108 @@ Separately, [post-merge CI][baseline-ci] at `fa38780` built the image and passed
 all **52 cases** in Docker. The architecture and requirements documentation
 follow-up at `7d229c5` also passed [Docker CI][docs-ci].
 
-## Fresh-clone verification on another Linux computer
+## Fresh-clone verification on Linux
 
-**Pending.** From a fresh clone, follow the [README](../README.md) using Git and
-Docker only. Record the exact revision, Linux and Docker versions, a fresh
-image build, pytest totals, and stdout, stderr, and exit codes for the
-network-disabled valid and malformed-input missions. The existing local Docker
-run and CI do not establish this second-computer check.
+**Passed on 3 December 2026 (same physical Linux computer).**
+
+A fresh clone obtained directly from GitHub was placed in an independent
+checkout on the Linux development computer. The verification used Git and
+Docker without relying on the original checkout or its host Python virtual
+environment. The verified revision was
+`d78278fa68e5a351d52cf93b482d57ad00ff2396`.
+
+| Check | Observed result |
+|---|---|
+| Fresh clone | Successful |
+| Working tree before verification | Clean |
+| Docker build with `--pull --no-cache` | Successful |
+| Docker image | `79c65b248fa0` |
+| Python version inside Docker | 3.12.16 |
+| Containerized pytest | 52 passed in 0.78s |
+| Network-disabled valid mission | Exit 0 |
+| Network-disabled malformed-input mission | Exit 2 |
+| Network-disabled occupied-start mission | Exit 1 |
+| Working tree after verification | Clean |
+
+The valid `FRF` mission started at `(0, 0)` facing north with an obstacle
+at `(0, 1)`. It reported `Blocked movement: obstacle at (0, 1)` and
+`Final position: (1, 0); orientation: E`.
+
+The malformed `FXR` sequence with an occupied starting position at `(2, 3)`
+was rejected with the command-validation diagnostic and exit code 2,
+confirming OD-005 validation precedence over OD-003. The separate valid `F`
+sequence starting at the same occupied position was rejected with
+`Invalid initial position: obstacle at (2, 3)` and exit code 1.
+
+The [post-merge Docker CI][delivery-ci] at the verified revision provides
+additional independent execution evidence, with all 52 test cases passing.
+
+**Limitation:** Execution on a second physical computer was not performed.
+The fresh-clone check and hosted CI provide portability evidence but do not
+establish execution on the instructor's computer. Exact host OS and Docker
+versions and separately captured stdout/stderr were not recorded for this
+check. The instructor can reproduce the procedure using the [README](../README.md).
+
+## Interactive presentation demo
+
+The optional `scripts/demo.sh` helper can be run from the repository root:
+
+```bash
+bash scripts/demo.sh
+```
+
+It executes the existing CLI inside Docker with networking disabled and
+reports the actual command, application output and exit code. For successful
+missions with compact coordinates it displays initial and final coordinate
+states with heading arrows, obstacles and a shared viewport. The final state
+comes from the real CLI output; the helper does not simulate the route.
+
+Manual verification on Linux on 3 December 2026 covered all menu options:
+
+| Option | Demonstration | Result |
+|---|---|---|
+| 1 | Successful movement | PASS, exit 0 |
+| 2 | Obstacle avoidance and continued execution | PASS, exit 0 |
+| 3 | Invalid command handling | PASS, exit 2 |
+| 4 | Occupied starting position | PASS, exit 1 |
+| 5 | Containerized automated tests | PASS, 52 cases |
+| 6 | Docker image build | PASS, exit 0 |
+| 7 | Movement across zero | PASS, exit 0 |
+| 8 | Left and right rotation in place | PASS, exit 0 for both |
+| 9 | Multiple obstacles and repeated blocked movements | PASS, exit 0 |
+| 10 | Custom interactive mission | PASS, valid and occupied-start examples |
+| 11 | Project overview and CI/CD resources | PASS, resources displayed |
+| 0 | Menu exit | PASS |
+
+Bash syntax, Docker access detection, sudo fallback, automatic image creation
+and continuation after expected application errors were also checked during
+preparation. After the visualization changes, the regression test run passed
+all 52 cases in 0.33s. A subsequent successful rebuild produced image
+`96ee1ce7d8f0`. Option 11 displayed the project overview and resource links;
+individual link targets and terminal colors were not independently rechecked
+as part of this manual regression. The helper was tested on the development
+computer; it was not part of the earlier fresh-clone revision.
+
+The presentation helper does not change production application behavior,
+acceptance criteria or the existing automated test suite.
 
 ## Sphinx and GitHub Pages
 
-**Pending.** The Sphinx build and GitHub Pages deployment are not yet verified.
-The expected site is
-<https://milicarad03.github.io/agentic-sdlc-milica-radivojevic/>.
+**Passed at the PR #33 delivery revision.** The Sphinx site built locally
+with warnings treated as errors and includes the project overview, all 12
+arc42 chapters, architecture diagrams, story inventory, story bundles and
+verification records.
+
+The documentation setup was delivered through [PR #33][p33], merged at
+`d78278fa68e5a351d52cf93b482d57ad00ff2396`. The documentation workflow
+builds Sphinx and deploys to GitHub Pages after applicable changes to `main`.
+The [Pages deployment][pages-ci] was reported successful, and the published
+site was verified during PR #33 delivery.
+
+**Live documentation:**
+
+<https://milicarad03.github.io/agentic-sdlc-milica-radivojevic/>
+
 Overall delivery remains tracked in [Module 6 issue #13][i13].
 
 [i11]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/11
@@ -112,3 +203,6 @@ Overall delivery remains tracked in [Module 6 issue #13][i13].
 [c31b]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47162579774
 [baseline-ci]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47165907643
 [docs-ci]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47176208050
+[p33]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/pull/33
+[delivery-ci]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47183990740
+[pages-ci]: https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47183990770
