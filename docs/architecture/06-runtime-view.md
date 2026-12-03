@@ -1,16 +1,36 @@
 # 06 — Runtime View
 
-This chapter describes how the Mars Rover System behaves at runtime. It covers the four key scenarios that together span the full range of system behavior: successful forward movement, blocked forward movement, rotation, and command sequence completion.
+This chapter describes a mission invocation from CLI input through startup and
+execution. The four numbered scenarios cover command processing after a
+successful startup: forward movement, blocked forward movement, rotation, and
+sequence completion.
 
-All behavior occurs within a single process. The Mission Controller, Rover, and Map interact through direct in-memory calls with no network communication or asynchronous messaging.
+All behavior occurs within a single process. The CLI entry point, Mission
+Controller, Rover, and Map interact through direct calls with no network
+communication or asynchronous messaging.
 
 ---
 
 ## Sequence Diagram
 
-The diagram below illustrates the complete command-processing workflow, including all four scenarios.
+The diagram shows a mission invocation, including malformed-input rejection,
+occupied-start rejection, and execution from a clear starting cell. It does not
+show the help path or individual parser error cases.
 
 ![Mars Rover Command Processing Sequence](diagrams/command-processing-sequence.svg)
+
+### Startup and Validation
+
+1. The CLI parses the command-line arguments and validates the entire command
+   sequence. Under [OD-005](11-risks-and-technical-debts.md#od-005-resolution),
+   malformed input produces a diagnostic on `stderr` and exits `2` with empty
+   `stdout`. Neither the occupancy check nor command dispatch runs.
+2. After validation succeeds, the CLI initializes the Rover and Map, then
+   creates the Mission Controller with a synchronous blocked-movement callback.
+   The CLI asks the controller to check the starting cell using the Map.
+3. Under [OD-003](11-risks-and-technical-debts.md#od-003-resolution), an occupied
+   start produces a CLI diagnostic on `stderr` and exits `1` with empty `stdout`
+   and no command dispatch. Only a clear start proceeds to execution.
 
 ---
 
@@ -37,7 +57,12 @@ The rover encounters an obstacle and the move is skipped.
 4. The Map reports that the position is occupied by an obstacle.
 5. The Mission Controller does not instruct the Rover to move.
 6. The Rover's position and orientation remain unchanged.
-7. The blocked movement is skipped. The Mission Controller continues with the next command in the sequence.
+7. The Mission Controller passes the blocked target coordinates to the CLI
+   through its synchronous callback. Under
+   [OD-004](11-risks-and-technical-debts.md#od-004-resolution), the CLI writes and
+   flushes `Blocked movement: obstacle at (X, Y)` followed by a newline to
+   `stderr` before the next command or, if this was the last command, before the
+   final result. The controller skips only the blocked move.
 
 ---
 
@@ -47,7 +72,7 @@ The rover turns left or right without changing its grid position.
 
 1. The Mission Controller receives a rotation command (left or right).
 2. The Mission Controller instructs the Rover to rotate in the specified direction.
-3. The Rover updates its orientation by 90° and returns confirmation.
+3. The Rover updates its orientation by 90°. No separate confirmation is emitted.
 4. No Map query is made, because rotation does not change the rover's position and cannot result in a collision.
 
 ---
@@ -57,8 +82,11 @@ The rover turns left or right without changing its grid position.
 The application returns its result after all commands have been processed.
 
 1. The Mission Controller processes each command in the sequence in order, applying Scenarios 1, 2, or 3 as appropriate for each command.
-2. When all commands have been processed, the Mission Controller retrieves the rover's current position and orientation from the Rover.
-3. The application returns the resulting position and orientation to the User.
+2. When all commands have been processed, the Mission Controller reads the
+   Rover's final position and orientation and returns them to the CLI.
+3. The CLI writes `Final position: (X, Y); orientation: D` followed by a newline
+   to `stdout` under [OD-002](11-risks-and-technical-debts.md#od-002-resolution).
+   The process exits `0`, including when a forward move was blocked.
 
 ---
 

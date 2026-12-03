@@ -144,7 +144,7 @@ All five decisions are resolved in the
 | OD-002 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-002-resolution) — CLI arguments, command representation, and final `stdout` format | MISSION-STORY-001, MISSION-STORY-003, MISSION-STORY-006, final-state output |
 | OD-003 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-003-resolution) — reject an occupied start before dispatch | `MISSION-STORY-001-S1`; overlap remains outside `MISSION-STORY-003-S1` |
 | OD-004 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution) — one immediate, flushed `stderr` line per obstacle-blocked forward attempt; final `stdout` unchanged | `MISSION-FE-004.1-S1` through `S3`; `MISSION-INFRA-004.3-S1` verifies Docker observability after FE is GREEN |
-| OD-005 | [Resolved as an approved project decision](../architecture/11-risks-and-technical-debts.md#od-005-resolution) — reject malformed CLI input before OD-003 occupancy checking or command dispatch; exit `2`, empty `stdout`, diagnostic on `stderr` | `MISSION-STORY-005-S1` and `MISSION-STORY-005-S2`, implemented and verified on the story branch |
+| OD-005 | [Resolved as an approved project decision](../architecture/11-risks-and-technical-debts.md#od-005-resolution) — reject malformed CLI input before OD-003 occupancy checking or command dispatch; exit `2`, empty `stdout`, diagnostic on `stderr` | `MISSION-STORY-005-S1` and `MISSION-STORY-005-S2`, implemented, verified, and merged into `main` via [PR #31](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/pull/31) at `fa38780` |
 
 Scenarios in all story bundles use technology-neutral wording and do not prescribe specific
 command characters, symbols, or error message formats unless a decision has been approved.
@@ -163,12 +163,12 @@ is complete.
 
 ---
 
-## Final Project Scope — Supporting Story Backlog
+## Final Project Scope — Supporting Stories
 
-All six Supporting bundles are approved individually. Module 6 requires delivery of all
-Supporting stories, without changing the original Pareto classification.
+All six Supporting bundles were approved individually. All six stories have been
+delivered without changing the original Pareto classification.
 
-| Story ID | Title | Documentation status or blocker |
+| Story ID | Title | Documentation status |
 |----------|-------|------------|
 | ROVER-STORY-001 | Move Rover Forward | [Approved](rover.md#rover-story-001-move-rover-forward) |
 | ROVER-STORY-002 | Rotate Rover 90 Degrees | [Approved](rover.md#rover-story-002-rotate-rover-90-degrees) |
@@ -187,8 +187,16 @@ Supporting stories, without changing the original Pareto classification.
 | Final Project | 6 Supporting | 6 | 0 | **Complete** |
 | **Total** | **8** | **8** | **0** | **Complete** |
 
-> **Important:** Story bundle status tracks *documentation progress only*. It does not reflect
-> implementation or test status. For Module 6, all 12 `MISSION-STORY-004` scenarios are
+This table tracks documentation progress only.
+
+## Implementation and Verification
+
+All eight stories are implemented, verified, and merged into `main`. The
+[post-merge CI run at `fa38780`](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47165907643)
+built the Docker image and passed all 52 containerized pytest cases. The 29 acceptance
+scenarios include shared and verification-only scenarios; the pytest count is separate.
+
+> For Module 6, all 12 `MISSION-STORY-004` scenarios are
 > verified; see the [implementation evidence](mission-management.md#implementation-status).
 > `ROVER-STORY-001` reuses existing North and East evidence; its South and West
 > E2E examples are [verified](rover.md#decisions-and-verification-status).
@@ -202,8 +210,9 @@ Supporting stories, without changing the original Pareto classification.
 > `MISSION-STORY-006` reuses existing valid-input coverage. [Verification-only results](mission-management.md#verification-results)
 > record 14 focused and 27 regression tests passing and the shared local Docker checks
 > under [Issue #28](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/28).
-> Both `MISSION-STORY-005` scenarios are implemented and verified on the story branch
-> under [Issue #30](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/30).
+> Both `MISSION-STORY-005` scenarios under
+> [Issue #30](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/30)
+> were implemented, verified, and merged in PR #31.
 > The [verification results](mission-management.md#verification-results-1) record
 > separate TDD cycles and push CI runs, all 52 regression tests passing, and the
 > user-reported local Docker checks.

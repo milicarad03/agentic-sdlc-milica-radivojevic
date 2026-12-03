@@ -7,43 +7,52 @@ skinparam boxPadding 10
 title Mars Rover — Command Processing Sequence
 
 actor User
+participant "CLI Entry Point" as CLI
 participant "Mission Controller" as MC
 participant "Rover" as R
 participant "Map" as M
 
-User -> MC : submit(initial_position, orientation, obstacle_map, commands)
-MC -> R : initialise(initial_position, orientation)
-MC -> M : initialise(obstacle_map)
-
-loop for each command in sequence
-
-    alt move-forward command
-
-        MC -> R : calculate_next_position()
-        R --> MC : next_position
-
-        MC -> M : is_obstacle(next_position)
-        M --> MC : is_blocked
-
-        alt position is clear (not is_blocked)
-            MC -> R : move()
-            R --> MC : ok
-        else position is blocked (is_blocked)
-            note over MC : Movement skipped.\nRover position unchanged.\nProcessing continues.
+User -> CLI : Invoke with command-line arguments
+CLI -> CLI : Parse arguments and validate entire command sequence
+alt malformed input (OD-005)
+    CLI --> User : Diagnostic on stderr; exit 2
+    note right of CLI : Empty stdout; no occupancy check or commands dispatched
+else valid input
+    CLI -> R : Initialize position and orientation
+    CLI -> M : Initialize obstacles
+    CLI -> MC : Initialize with Rover, Map, and blocked-movement callback
+    CLI -> MC : is_initial_position_occupied()
+    MC -> M : is_occupied(starting cell)
+    M --> MC : Occupied or clear
+    MC --> CLI : Startup occupancy result
+    alt starting cell occupied (OD-003)
+        CLI --> User : Occupied-start diagnostic on stderr; exit 1
+        note right of CLI : Empty stdout; no commands dispatched
+    else starting cell clear
+        CLI -> MC : execute(validated commands)
+        loop for each command in order
+            alt forward
+                MC -> R : candidate_position()
+                R --> MC : Candidate coordinates
+                MC -> M : is_occupied(candidate cell)
+                M --> MC : Occupied or clear
+                alt candidate cell clear
+                    MC -> R : move_forward()
+                else candidate cell occupied (OD-004)
+                    MC -> CLI : Synchronous callback with blocked coordinates
+                    CLI --> User : Write and flush blocked-movement diagnostic to stderr
+                    CLI --> MC : Resume command processing
+                    note over MC, R : Skip the move; preserve rover state
+                end
+            else rotate left or right
+                MC -> R : rotate_left() or rotate_right()
+                note over MC, R : Update heading only; no Map query or user output
+            end
         end
-
-    else rotation command (left or right)
-
-        MC -> R : rotate(direction)
-        R --> MC : ok
-        note over MC : No Map query needed.\nRotation does not change position.
-
+        MC -> R : Read x, y, and orientation
+        MC --> CLI : Final position and orientation
+        CLI --> User : Report final state on stdout (OD-002); exit 0
     end
-
 end
-
-MC -> R : get_position_and_orientation()
-R --> MC : position, orientation
-MC --> User : result(position, orientation)
 
 @enduml

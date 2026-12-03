@@ -10,7 +10,13 @@ Docker packages the same application; it does not change [ADR-001](09-architectu
 
 ## Deployment Diagram
 
-The existing diagram shows direct execution with host Python. In the Module 6 Docker run, the container supplies the Python runtime on the same local computer; the CLI and its three logical components still execute together in one process.
+The diagram shows two alternative ways to run the same CLI on one Linux
+computer. For Module 6 acceptance, a local Docker container supplies Python
+from the `kata-tests` image; the direct CLI run uses `--network none` and
+publishes no ports. For development, the user can run the CLI directly with
+host Python. Each path starts one process with the same CLI entry point and
+three mission components. The two paths are not separate deployment units and
+do not communicate with each other.
 
 ![Mars Rover Deployment](diagrams/deployment.svg)
 
@@ -24,7 +30,7 @@ The following environment is required to run the application.
 |-------------|-------------|
 | Python interpreter | For direct development runs, use a host interpreter compatible with the repository's [Python requirement](../../pyproject.toml) (`>=3.12`). For Docker, the [Dockerfile](../../Dockerfile) supplies Python via `python:3.12-slim`; no host Python is needed for the Docker commands below. |
 | Python standard library | The application uses only the Python standard library. No third-party packages need to be installed. |
-| Docker | Module 6 requires Docker with an accessible daemon. The build may need network access to fetch the base image and install test dependencies; the CLI acceptance run disables container networking. |
+| Docker | Module 6 requires access to the Docker daemon on the local Linux computer. The build may need network access to fetch the base image and install test dependencies; the direct CLI acceptance run disables container networking and publishes no ports. |
 | Terminal | The user interacts with the application through a command-line terminal. |
 | Local file system | The application source files must be accessible to the Python interpreter. No write access to the file system is required at runtime. |
 
@@ -49,7 +55,9 @@ All rover state and obstacle information exist only in memory. When the process 
 
 ## Deployment Steps
 
-Run the three operations separately from the repository root. They map to the shared [`MISSION-INFRA-004.1` scenarios](../user-stories/mission-management.md#infrastructure-sub-stories).
+Run the three operations separately from the repository root, regardless of
+where it was cloned. They map to the shared
+[`MISSION-INFRA-004.1` scenarios](../user-stories/mission-management.md#mission-infra-0041-build-the-image-and-run-the-cli-and-pytest-in-local-docker).
 
 ### 1. Build the Docker image (`MISSION-INFRA-004.1-S2`)
 
@@ -65,7 +73,14 @@ The [Dockerfile](../../Dockerfile) sets `/app` as the working directory, install
 docker run --rm --network none kata-tests python mars_rover.py --position 0 0 --orientation N --commands FRF --obstacle 0 1
 ```
 
-The explicit command overrides the image's default pytest command. `--network none` disables container networking, and `--rm` removes the container when it exits. The CLI skips the blocked first move and continues as specified by [ADR-002](09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement). Verify exit code `0` and that stdout includes `Final position: (1, 0); orientation: E`. This baseline check does not require blocked-movement feedback. Verify [OD-004](11-risks-and-technical-debts.md#od-004-resolution) separately in `MISSION-INFRA-004.3-S1` after the CLI feedback is implemented.
+The explicit command overrides the image's default pytest command.
+`--network none` disables container networking, and `--rm` removes the
+container when it exits. The CLI skips the blocked first move and continues
+as specified by [ADR-002](09-architecture-decisions.md#adr-002-continue-command-processing-after-a-blocked-movement).
+Verify exit code `0` and that stdout includes
+`Final position: (1, 0); orientation: E`. The baseline check does not require
+blocked-movement feedback; its [OD-004](11-risks-and-technical-debts.md#od-004-resolution)
+diagnostic is verified separately under `MISSION-INFRA-004.3-S1`.
 
 ### 3. Run pytest in the container (`MISSION-INFRA-004.1-S3`)
 

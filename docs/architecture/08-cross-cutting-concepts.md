@@ -71,7 +71,8 @@ No state is written to disk. There is no persistence between runs, and no histor
 The kata does not specify a detailed invalid-input policy. The approved
 [OD-005 project decision](11-risks-and-technical-debts.md#od-005-resolution) defines
 that policy. [MISSION-STORY-005](../user-stories/mission-management.md#verification-results-1)
-implemented and verified it on the feature branch; it has not been merged.
+implemented and verified it. [PR #31](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/pull/31)
+merged it into `main` at `fa38780`.
 
 1. **Validate at the CLI boundary before mission startup.** Reuse the existing parser
    and its error path. Check the [OD-002 input format](11-risks-and-technical-debts.md#od-002-resolution):

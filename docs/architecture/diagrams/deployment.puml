@@ -1,28 +1,20 @@
 @startuml deployment
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
 
-skinparam nodeBackgroundColor #f5f5f5
-skinparam nodeBorderColor #888888
-skinparam componentBackgroundColor #dae8fc
-skinparam componentBorderColor #6c8ebf
-skinparam arrowThickness 1.5
-skinparam padding 6
+title Mars Rover — Local Linux Deployment
 
-title Deployment diagram for Mars Rover System
+Person(user, "User", "Runs a mission from the local terminal")
 
-node "Local Computer" as machine {
-
-    node "Python Runtime" as python {
-
-        component "Mars Rover CLI" as cli {
-            component "Mission Controller" as mc
-            component "Rover" as rover
-            component "Map" as map
-        }
+Deployment_Node(machine, "Local computer", "Linux") {
+    Deployment_Node(docker, "Local Docker container", "kata-tests image", "Python 3.12; the direct CLI run disables networking and publishes no ports") {
+        Container(docker_cli, "Mars Rover CLI", "Python", "Single process for Module 6 deployment and acceptance")
+    }
+    Deployment_Node(host, "Host Python runtime", "Python 3.12 or newer", "No Docker container for this development path") {
+        Container(host_cli, "Mars Rover CLI", "Python", "Same CLI and components, run directly for development")
     }
 }
 
-actor User
-
-User --> cli : runs via command line
+Rel(user, docker_cli, "Runs the CLI inside Docker", "Local terminal")
+Rel(user, host_cli, "Runs with python mars_rover.py", "Local terminal")
 
 @enduml

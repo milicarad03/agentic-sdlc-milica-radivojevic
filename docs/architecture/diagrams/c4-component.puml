@@ -10,15 +10,20 @@ title Component diagram for Mars Rover CLI
 Person(user, "User", "Defines the scenario and submits commands")
 
 Container_Boundary(cli, "Mars Rover CLI") {
-    Component(mission_controller, "Mission Controller", "Python", "Receives and parses user input. Coordinates command execution. Consults Map before allowing forward movement. Returns the resulting rover state.")
+    Component(cli_entry, "CLI Entry Point", "Python", "Parses command-line arguments and validates input. Formats diagnostics and final output.")
+    Component(mission_controller, "Mission Controller", "Python", "Coordinates mission startup and command execution. Checks the starting cell, reports blocked targets, and returns final rover state.")
     Component(rover, "Rover", "Python", "Maintains current position and orientation. Calculates potential next position for move-forward commands. Performs permitted movements. Handles rotation commands.")
     Component(map, "Map", "Python", "Stores obstacle locations. Answers queries about whether a given position is occupied by an obstacle.")
 }
 
-Rel(user, mission_controller, "Submits start position, map and commands", "CLI")
-Rel(mission_controller, user, "Returns final position and orientation", "CLI")
-Rel(mission_controller, rover, "Requests next position calculation, applies permitted moves and rotations")
-Rel(mission_controller, map, "Queries obstacle occupancy for target position")
+Rel(user, cli_entry, "Supplies mission arguments", "argv")
+Rel(cli_entry, user, "Reports final state or diagnostics", "stdout / stderr")
+Rel(cli_entry, rover, "Initializes position and orientation")
+Rel(cli_entry, map, "Initializes obstacles")
+Rel(cli_entry, mission_controller, "Requests start check, then execution if clear")
+Rel(mission_controller, cli_entry, "Reports blocked target via callback")
+Rel(mission_controller, rover, "Reads position, requests moves and rotations")
+Rel(mission_controller, map, "Checks starting and candidate cells")
 
 SHOW_LEGEND()
 

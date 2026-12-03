@@ -3,7 +3,7 @@
 ## MISSION-STORY-004: Avoid Obstacles and Continue Processing
 
 **Domain:** MISSION
-**Priority:** Core — Pareto 20%
+**Priority:** Core — Pareto-guided selection (2 of 8 stories; 25% Core)
 **Status:** Complete (Approved) — Manual Exercise
 **Architecture Components:** Mission Controller, Rover, Map
 
@@ -29,7 +29,6 @@
 **GIVEN**
 - The rover is at a valid position P, facing North.
 - The cell immediately north of P contains an obstacle.
-- P is not on the grid boundary.
 
 **WHEN**
 - The Mission Controller processes a move-forward command.
@@ -40,7 +39,8 @@
 - The rover's position remains P.
 - The rover's orientation remains North.
 
-**Architecture Reference:** Chapter 6 — Scenario 2: Blocked Forward Movement.
+**Architecture References:** [Chapter 6 — Scenario 2: Blocked Forward Movement](../architecture/06-runtime-view.md#scenario-2--blocked-forward-movement)
+and [OD-001 — Unbounded integer grid](../architecture/11-risks-and-technical-debts.md#od-001-resolution).
 
 #### SCENARIO 2: Continue Executing Commands After a Blocked Movement
 
@@ -396,7 +396,7 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 
 | Scenario ID | Architecture Reference |
 |---|---|
-| MISSION-STORY-004-S1 | `MISSION-STORY-004` — Chapter 6: Blocked Forward Movement |
+| MISSION-STORY-004-S1 | `MISSION-STORY-004` — [Chapter 6: Blocked Forward Movement](../architecture/06-runtime-view.md#scenario-2--blocked-forward-movement), [OD-001](../architecture/11-risks-and-technical-debts.md#od-001-resolution) |
 | MISSION-STORY-004-S2 | `MISSION-STORY-004` — Chapter 6: Command Sequence Completion; ADR-002 |
 | MISSION-FE-004.1-S1 | `MISSION-STORY-004` / `MISSION-FE-004.1` — [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [QS-U2](../architecture/10-quality-requirements.md#usability) |
 | MISSION-FE-004.1-S2 | `MISSION-STORY-004` / `MISSION-FE-004.1` — [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution): ordered feedback for every blocked attempt |
@@ -904,7 +904,7 @@ affect this story. Open decisions must not be resolved implicitly through its sc
 
 | OD | Affects this story | Treatment |
 |----|-------------------|-----------|
-| OD-001 | MISSION-BE-002.2: grid extent for forward movement | [Resolved as an approved project assumption](../architecture/11-risks-and-technical-debts.md#od-001-resolution): the integer grid is unbounded, negative coordinates are valid, and moving across zero into a clear cell is ordinary movement. There is no grid edge to check; the boundary precondition in `MISSION-STORY-004-S1` imposes no additional restriction. |
+| OD-001 | MISSION-BE-002.2: grid extent for forward movement | [Resolved as an approved project assumption](../architecture/11-risks-and-technical-debts.md#od-001-resolution): the integer grid is unbounded, negative coordinates are valid, and moving across zero into a clear cell is ordinary movement. There is no grid edge to check. |
 | OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Resolved in the [architecture](../architecture/11-risks-and-technical-debts.md#od-002-resolution): `Final position: (X, Y); orientation: D` |
 | OD-004 | Blocked-movement feedback during sequence execution | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution); covered by `MISSION-FE-004.1` and `MISSION-INFRA-004.3-S1`, not re-specified here |
 | OD-005 | Error handling for invalid commands in the sequence | Resolved; outside this bundle. See [`MISSION-STORY-005`](#mission-story-005-receive-feedback-for-invalid-input) |
@@ -1268,7 +1268,9 @@ behavior is outside this valid-input bundle; see
 **Priority:** Supporting — rank 8\
 **Documentation status:** Approved — Module 6\
 **Implementation status:** OD-005 implemented in two separate scenario commits for
-[Issue #30](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/30).\
+[Issue #30](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/30)
+and merged into `main` via [PR #31](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/pull/31)
+at `fa38780b490aca1de83988e0e129e4eb7d43c0dd`.\
 **Verification status:** Both scenarios passed local tests and push CI. The user
 completed the shared local Docker checks on the implementation revision; see
 [Verification Results](#verification-results-1).
@@ -1424,5 +1426,10 @@ recorded above. The user also reported these network-disabled direct CLI results
 
 The agent's Docker socket access was denied; the user completed the local checks.
 Direct CLI observations supplement but do not replace the automated stream and
-no-call assertions. This evidence update changes only Markdown, so the runtime,
-tests, and Docker configuration remain identical to `ffd7f2f`.
+no-call assertions.
+
+**Post-merge CI:** [Run #47165907643](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47165907643)
+built the Docker image and passed all 52 containerized pytest cases at `fa38780`.
+The changes between `ffd7f2f` and that merge revision were Markdown-only; the
+runtime, tests, and Docker configuration were unchanged. The direct CLI
+observations above are user-reported evidence from `ffd7f2f`, not from this CI run.
