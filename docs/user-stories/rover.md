@@ -187,9 +187,9 @@ No open decision blocks valid rotation. OD-001 does not affect a turn in place;
 [OD-005](../architecture/11-risks-and-technical-debts.md#od-005-resolution) are resolved
 and outside this story. See the
 [OD-005 verification results](mission-management.md#verification-results-1).
-Runtime Scenario 3's “returns confirmation”
-does not specify a separate CLI message or API result; this bundle reuses the final state
-defined by OD-002.
+[Runtime Scenario 3](../architecture/06-runtime-view.md#scenario-3--rotation)
+specifies that rotation emits no separate confirmation. The CLI reports the final
+heading in the mission result defined by OD-002.
 
 **Coverage-only GREEN:** All four examples passed on their first run against existing
 production code. There was no RED phase or production change. All 25 local regression
