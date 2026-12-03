@@ -137,7 +137,6 @@ before the OD-003 occupied-start check in MISSION-STORY-001 can run.
 
 All five decisions are resolved in the
 [architecture decision list](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions).
-OD-005 implementation and verification are still pending.
 
 | OD | Decision and status | Affects |
 |----|-------------------|---------|
@@ -145,7 +144,7 @@ OD-005 implementation and verification are still pending.
 | OD-002 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-002-resolution) — CLI arguments, command representation, and final `stdout` format | MISSION-STORY-001, MISSION-STORY-003, MISSION-STORY-006, final-state output |
 | OD-003 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-003-resolution) — reject an occupied start before dispatch | `MISSION-STORY-001-S1`; overlap remains outside `MISSION-STORY-003-S1` |
 | OD-004 | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution) — one immediate, flushed `stderr` line per obstacle-blocked forward attempt; final `stdout` unchanged | `MISSION-FE-004.1-S1` through `S3`; `MISSION-INFRA-004.3-S1` verifies Docker observability after FE is GREEN |
-| OD-005 | [Resolved as an approved project decision](../architecture/11-risks-and-technical-debts.md#od-005-resolution) — reject malformed CLI input before OD-003 occupancy checking or command dispatch; exit `2`, empty `stdout`, diagnostic on `stderr` | `MISSION-STORY-005-S1` and `MISSION-STORY-005-S2`; implementation and verification pending |
+| OD-005 | [Resolved as an approved project decision](../architecture/11-risks-and-technical-debts.md#od-005-resolution) — reject malformed CLI input before OD-003 occupancy checking or command dispatch; exit `2`, empty `stdout`, diagnostic on `stderr` | `MISSION-STORY-005-S1` and `MISSION-STORY-005-S2`, implemented and verified on the story branch |
 
 Scenarios in all story bundles use technology-neutral wording and do not prescribe specific
 command characters, symbols, or error message formats unless a decision has been approved.
@@ -203,10 +202,11 @@ Supporting stories, without changing the original Pareto classification.
 > `MISSION-STORY-006` reuses existing valid-input coverage. [Verification-only results](mission-management.md#verification-results)
 > record 14 focused and 27 regression tests passing and the shared local Docker checks
 > under [Issue #28](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/28).
-> `MISSION-STORY-005` is approved and documented. OD-005 implementation and
-> verification of both scenarios are pending. The [bundle](mission-management.md#mission-story-005-receive-feedback-for-invalid-input)
-> records the code and test gaps and the three mandatory shared Docker checks separately;
-> they were not run because local Docker socket access was denied.
+> Both `MISSION-STORY-005` scenarios are implemented and verified on the story branch
+> under [Issue #30](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/30).
+> The [verification results](mission-management.md#verification-results-1) record
+> separate TDD cycles and push CI runs, all 52 regression tests passing, and the
+> user-reported local Docker checks.
 
 ---
 

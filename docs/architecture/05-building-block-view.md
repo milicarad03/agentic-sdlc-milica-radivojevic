@@ -33,7 +33,8 @@ The Mars Rover CLI is internally structured as three logical components. These c
 The CLI entry point owns argument parsing and diagnostic formatting. Under
 [OD-005](11-risks-and-technical-debts.md#od-005-resolution), the CLI must reject
 malformed input before mission startup, including before the OD-003 occupancy
-check. Implementation and verification of the complete OD-005 policy are pending.
+check. [MISSION-STORY-005](../user-stories/mission-management.md#verification-results-1)
+implemented and verified the policy on the feature branch; it has not been merged.
 
 ### Mission Controller
 

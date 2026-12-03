@@ -10,8 +10,10 @@ decisions, and technical-debt observations for the Mars Rover System.
 - **Technical debt** is a known compromise or shortcut that has been accepted and may require additional work in the future. The absence of a database, frameworks, or external services is not technical debt — it is an intentional and approved design choice.
 
 The local CLI is implemented. Existing behavior covered by OD-001 through OD-004
-has been verified in delivered stories. OD-005 is approved, but implementation
-and verification of the complete invalid-input policy are pending.
+has been verified in delivered stories. The approved OD-005 policy was implemented
+and verified on the feature branch by
+[MISSION-STORY-005](../user-stories/mission-management.md#verification-results-1);
+it has not been merged.
 
 ---
 
@@ -33,11 +35,11 @@ and verification of the complete invalid-input policy are pending.
 
 | Field | Detail |
 |-------|--------|
-| **Description** | [OD-002](#od-002-resolution) defines valid CLI input. The current parser rejects many malformed arguments, but accepts long-option abbreviations and does not validate the entire command sequence. |
+| **Description** | [OD-002](#od-002-resolution) defines valid CLI input. Before OD-005 was implemented, the parser rejected many malformed arguments but accepted long-option abbreviations and did not validate the entire command sequence. |
 | **Potential impact** | An empty or malformed sequence can appear to succeed, and recognized commands in a malformed sequence can change rover state despite the input error. |
 | **Likelihood** | Observed with empty sequences, unrecognized command characters, and abbreviated long options. |
 | **Mitigation** | Use the existing CLI parser and its error path to reject malformed arguments and invalid command content before mission startup, as specified by [OD-005](#od-005-resolution). Keep diagnostics at the CLI boundary. |
-| **Status** | Input format resolved by OD-002; rejection policy resolved by OD-005. Implementation and verification of the complete rejection policy are pending. |
+| **Status** | Input format resolved by OD-002; rejection policy resolved by OD-005. The rejection policy was implemented and verified on the feature branch by [MISSION-STORY-005](../user-stories/mission-management.md#verification-results-1), not yet merged. |
 
 ---
 
@@ -73,14 +75,15 @@ and verification of the complete invalid-input policy are pending.
 | **Potential impact** | Errors in movement, rotation, or obstacle-handling logic may go undetected. Regressions introduced by later changes would be harder to identify. |
 | **Likelihood** | Low if the three-component separation is respected during implementation. The risk increases if implementation shortcuts blur the boundaries between components. |
 | **Mitigation** | Existing tests cover [forward behavior](../../tests/test_mission_be_002_2.py), [rotation](../../tests/test_mission_be_002_3.py), [in-memory Map occupancy](../../tests/test_mission_infra_004_2.py), and [controller dispatch](../../tests/test_mission_be_002_1.py). Component-level checks run without the CLI; subprocess tests separately exercise the CLI. pytest remains a test dependency only (TC-2). |
-| **Status** | Existing tests mitigate the risk for the covered behavior. [Post-merge Docker CI at `94fdb3e`](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46981376335) passed all 27 tests. That result does not establish exhaustive coverage and does not verify OD-005. |
+| **Status** | Existing tests mitigate the risk for the covered behavior. The historical [post-merge Docker CI run on `main` at `94fdb3e`](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/46981376335) passed all 27 tests. That result does not establish exhaustive coverage and does not verify OD-005; the [MISSION-STORY-005 verification](../user-stories/mission-management.md#verification-results-1) is separate feature-branch evidence. |
 
 ---
 
 ## Architectural Decisions and Open Questions
 
-All five tracked decisions are resolved. OD-005 is awaiting implementation and
-verification; decision status and delivery status are tracked separately.
+All five tracked decisions are resolved. OD-005 is implemented and verified on
+the feature branch but has not been merged; decision status and delivery status
+are tracked separately.
 
 | ID | Decision Required | Affects | Notes |
 |----|-------------------|---------|-------|
@@ -216,11 +219,13 @@ See [FR-1–FR-3](01-introduction-and-goals.md#functional-requirements) and
 
 The reviewed CLI and component code keeps parsing and diagnostic formatting at
 the CLI boundary, mission coordination in the Mission Controller, movement in
-the Rover, and obstacle lookups in the Map. Accepting malformed command content
-and abbreviated long options is a known behavior gap tracked under RISK-002
-and OD-005; the review did not establish that this gap was an intentional
-shortcut. These observations are limited to the reviewed code and tests, not a
-comprehensive technical-debt audit.
+the Rover, and obstacle lookups in the Map. The review recorded acceptance of
+malformed command content and abbreviated long options as a behavior gap under
+RISK-002 and OD-005; it did not establish that the gap was an intentional
+shortcut. [MISSION-STORY-005](../user-stories/mission-management.md#verification-results-1)
+fixed and verified the gap on the feature branch, not yet merged. These
+observations are limited to the reviewed code and tests, not a comprehensive
+technical-debt audit.
 
 The following are deliberate design choices, not technical debt:
 
@@ -233,13 +238,13 @@ The following are deliberate design choices, not technical debt:
 
 ## Mitigation and Follow-up
 
-The table maps risks and decisions to delivered verification evidence and pending work.
+The table maps risks and decisions to verification evidence, including feature-branch evidence, and follow-up work.
 
 | Risk / Decision | Related references | Verification or follow-up |
 |----------------------|--------------------------|------------------|
 | RISK-001 (grid extent) | QS-C1 (movement), [ROVER-STORY-001](../user-stories/rover.md#rover-story-001-move-rover-forward) | Verified. The [CLI tests](../../tests/test_rover_story_001.py) and reported direct network-disabled Docker runs confirm that clear forward moves cross zero on both axes, ending at `(0, -1)` South and `(-1, 0)` West. |
-| RISK-002 (malformed CLI input) / OD-005 | [FR-1–FR-3](01-introduction-and-goals.md#functional-requirements), [Input Validation and Error Handling](08-cross-cutting-concepts.md#input-validation-and-error-handling), QS-S1, QS-S2 | Implement and verify CLI rejection per OD-005, including zero dispatch and validation before OD-003 occupancy checks. `MISSION-STORY-005` is the follow-up; its acceptance bundle is separate. |
+| RISK-002 (malformed CLI input) / OD-005 | [FR-1–FR-3](01-introduction-and-goals.md#functional-requirements), [Input Validation and Error Handling](08-cross-cutting-concepts.md#input-validation-and-error-handling), QS-S1, QS-S2 | Implemented and verified on the feature branch, not yet merged. The new tests directly assert zero occupancy queries and zero command dispatch for malformed input. CI passed at S1 `cc61aad6b199cc4d627a0d9a52690af5b8a99247` ([run 47162384423](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47162384423)) and S2 `ffd7f2f4b300804327515c01324e6e10ef678b19` ([run 47162579774](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47162579774)). The user reported that local Docker on S2 passed all 52 tests and direct CLI checks with valid and invalid input. See [MISSION-STORY-005 verification results](../user-stories/mission-management.md#verification-results-1). |
 | RISK-003 (initial position on obstacle) | [DC-3](02-constraints.md#domain-constraints), [OD-003](#od-003-resolution), `MISSION-STORY-001-S1` | Verified by the [CLI and dispatch assertions](../../tests/test_mission_story_001.py). The delivered story also records the direct network-disabled Docker rejection. |
 | RISK-004 (coordination correctness) | QS-C4, QS-C5, QS-C6, QS-C7 | Existing `MISSION-BE-004.1-S1`, `MISSION-BE-004.2-S1`, and `MISSION-STORY-002-S2`/`S3` verify rejection of an occupied target, continuation, and final state. |
-| RISK-005 (test coverage) | QS-T1, QS-T2, QS-T3 | Existing Rover, Map, and Mission Controller tests are in the regression suite. Retain component and CLI coverage; OD-005 verification is pending. |
+| RISK-005 (test coverage) | QS-T1, QS-T2, QS-T3 | Existing Rover, Map, and Mission Controller tests are in the regression suite. Retain component and CLI coverage. [OD-005 verification](../user-stories/mission-management.md#verification-results-1) is available on the feature branch, not yet merged. |
 | OD-004 (blocked-movement feedback) | QS-U2, [MISSION-STORY-004 verification](../user-stories/mission-management.md#implementation-status) | Delivered. `MISSION-FE-004.1-S1`–`S3` verify diagnostic formatting and flush timing, repeated feedback in order, and clear-route silence. The user reported separate exact `stdout` and `stderr` checks with exit `0` for the direct network-disabled Docker run (`MISSION-INFRA-004.3-S1`). |

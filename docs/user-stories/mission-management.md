@@ -1267,10 +1267,11 @@ behavior is outside this valid-input bundle; see
 **Domain:** MISSION — logical domain within the local CLI\
 **Priority:** Supporting — rank 8\
 **Documentation status:** Approved — Module 6\
-**Implementation status:** Complete OD-005 behavior pending; the existing parser already
-rejects some malformed arguments.\
-**Verification status:** Both scenarios pending; fresh shared local Docker verification
-is blocked in this environment by Docker daemon access.
+**Implementation status:** OD-005 implemented in two separate scenario commits for
+[Issue #30](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/30).\
+**Verification status:** Both scenarios passed local tests and push CI. The user
+completed the shared local Docker checks on the implementation revision; see
+[Verification Results](#verification-results-1).
 
 **AS A** rover operator\
 **I WANT** the CLI to tell me why my input is invalid before the mission starts\
@@ -1376,9 +1377,9 @@ Record separate results for the mandatory Module 6 local Docker checks (Issue #1
 
 | Shared scenario | Delivery verification | Current evidence |
 |---|---|---|
-| `MISSION-INFRA-004.1-S2` | Run `docker build -t kata-tests .` from the repository root; confirm exit `0`, installation of the declared test dependencies, and the local `kata-tests` image. pytest is a test dependency only. | Blocked: local Docker socket access denied; build not run. |
-| `MISSION-INFRA-004.1-S1` | Run `docker run --rm --network none kata-tests python mars_rover.py --position 0 0 --orientation N --commands FRF --obstacle 0 1`; confirm exit `0` and `stdout` includes `Final position: (1, 0); orientation: E`. This is the valid-mission baseline, not a malformed-input check. | Blocked: local Docker socket access denied; direct CLI not run. |
-| `MISSION-INFRA-004.1-S3` | Run `docker run --rm kata-tests` with no override; confirm the default `python -m pytest tests/ -v --tb=short` collects at least one test, runs the suite, reports results, and returns pytest's exit code. | Blocked: local Docker socket access denied; containerized pytest not run. |
+| `MISSION-INFRA-004.1-S2` | Run `docker build -t kata-tests .` from the repository root; confirm exit `0`, installation of the declared test dependencies, and the local `kata-tests` image. pytest is a test dependency only. | User reported a successful build of image `b0d05282d2d6`, tagged `kata-tests:latest`. |
+| `MISSION-INFRA-004.1-S1` | Run `docker run --rm --network none kata-tests python mars_rover.py --position 0 0 --orientation N --commands FRF --obstacle 0 1`; confirm exit `0` and `stdout` includes `Final position: (1, 0); orientation: E`. This is the valid-mission baseline, not a malformed-input check. | User reported the expected final state, blocked-movement diagnostic, and exit `0`. |
+| `MISSION-INFRA-004.1-S3` | Run `docker run --rm kata-tests` with no override; confirm the default `python -m pytest tests/ -v --tb=short` collects at least one test, runs the suite, reports results, and returns pytest's exit code. | User reported all 52 tests passed in 0.83 s. |
 
 Host runs, CI, and prior delivery results do not replace these local checks. Containerized
 pytest does not replace the separate network-disabled direct CLI run.
@@ -1395,14 +1396,33 @@ pytest does not replace the separate network-disabled direct CLI run.
 | `MISSION-FE-004.1-S1` through `MISSION-FE-004.1-S3`, `MISSION-INFRA-004.3-S1` | `MISSION-STORY-004` | [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [QS-U2](../architecture/10-quality-requirements.md#usability) — unchanged blocked-movement feedback |
 | `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S1`, `MISSION-INFRA-004.1-S3`, `MISSION-INFRA-004.2-S1` | `MISSION-STORY-004` | [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [Map](../architecture/05-building-block-view.md#map), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) — shared Docker checks and in-memory obstacle state |
 
-### Verification Evidence and Gaps
+### Verification Results
 
-| Coverage | Existing code and test assertions | Pending verification |
-|---|---|---|
-| S1 — partial behavior; no direct test coverage | [`mars_rover.py`](../../mars_rover.py) parses arguments before startup and already rejects many malformed arguments, but its parser still accepts long-option abbreviations. | Add focused CLI cases for the S1 argument forms. Assert exit `2`, empty `stdout`, a meaningful `stderr` diagnostic, and no traceback without pinning parser banners. |
-| S2 — missing behavior and coverage | The CLI passes the command value through without validating it before the occupancy check. [`MissionController.execute`](../../mission_controller.py) processes recognized characters and has no rejection branch for unrecognized ones. Existing tests of valid command dispatch are not evidence of rejection. | Add focused CLI cases for invalid values, including a valid prefix and occupied-start overlap. Assert exit `2`, empty `stdout`, the stable reason on `stderr`, and no traceback. |
-| S1 and S2 — startup precedence and zero dispatch not verified | The [OD-003 test](../../tests/test_mission_story_001.py) asserts exit `1`, exact `stderr`, empty `stdout`, and zero calls to `MissionController.execute` for an occupied start with valid input. It does not exercise OD-005 or observe skipped occupancy checks. | Observe the occupancy-check and dispatch entry points in focused tests and assert zero calls, including for malformed input with an occupied start. Do not infer these guarantees from process output alone. |
-| Existing behavior — reuse regression evidence | [Valid CLI runs](../../tests/test_mission_story_002.py) assert exit `0` and exact successful `stdout`; the clear route asserts empty `stderr`. [Blocked-movement tests](../../tests/test_mission_fe_004_1.py) assert exact ordered diagnostics and flush timing, and the [negative-coordinate test](../../tests/test_mission_story_003.py) covers valid negative coordinates and repeated obstacles. | Reuse these tests and the OD-003 test. Add focused compatibility assertions only for uncovered help and repeated-option behavior; do not require new exact parser or help wording. |
+| Scenario | RED before implementation | GREEN and refactoring | Commit and push CI |
+|---|---|---|---|
+| `MISSION-STORY-005-S1` | At `4e52f57`, 4 cases failed and 15 already passed. `NE` and an empty heading reached dispatch and raised `KeyError`. `--comm` on a clear start reached occupancy checking and dispatch and exited `0`; on an occupied start it reached the occupancy check and returned the OD-003 diagnostic with exit `1`. | Disabled abbreviation and made heading choices exact. All 19 focused tests and 46 total tests passed. No refactoring needed. | `cc61aad6b199cc4d627a0d9a52690af5b8a99247` / [CI #47162384423](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47162384423) |
+| `MISSION-STORY-005-S2` | At `cc61aad`, all 6 cases failed. The 5 clear-start inputs reached dispatch and exited `0`; occupied-start `FXR` reached the occupancy check and exited `1` with the OD-003 diagnostic. | Validated the entire command value through the parser error path before startup. All 6 S2 tests and 52 total tests passed; formatting-only cleanup was retested. | `ffd7f2f4b300804327515c01324e6e10ef678b19` / [CI #47162579774](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/actions/runs/47162579774) |
 
-This review inspected code, test assertions, and Docker configuration. No OD-005
-acceptance tests or delivery Docker checks were run, and prior results do not verify OD-005.
+Applicable hooks passed for both commits. Each commit was pushed separately and its
+exact push CI run passed the Docker build and containerized pytest. The
+[scenario tests](../../tests/test_mission_story_005.py) assert exit `2`, empty `stdout`,
+the relevant diagnostic on `stderr` without a traceback, and directly observe zero
+occupancy-check and dispatch calls, including with occupied starts. The full suite
+retains the [OD-003 rejection](../../tests/test_mission_story_001.py) and valid-mission
+regressions. Host CLI comparisons also confirmed unchanged help and repeated-option
+behavior for the inputs exercised.
+
+**User-reported local Docker evidence at clean revision `ffd7f2f`:** The image build,
+default containerized pytest, and separate direct network-disabled `FRF` run passed as
+recorded above. The user also reported these network-disabled direct CLI results:
+
+| Input | Result |
+|---|---|
+| Abbreviated `--comm` | Argparse diagnostic, exit `2`. |
+| `--commands FXR` | Required OD-005 diagnostic, exit `2`. |
+| `--commands FXR`, occupied start `(2, 3)` | Required OD-005 diagnostic instead of OD-003, exit `2`. |
+
+The agent's Docker socket access was denied; the user completed the local checks.
+Direct CLI observations supplement but do not replace the automated stream and
+no-call assertions. This evidence update changes only Markdown, so the runtime,
+tests, and Docker configuration remain identical to `ffd7f2f`.
