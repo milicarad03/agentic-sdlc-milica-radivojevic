@@ -76,7 +76,8 @@
 **Architecture References:** [OD-004 Resolution](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [OD-002 Resolution](../architecture/11-risks-and-technical-debts.md#od-002-resolution), and [QS-U2](../architecture/10-quality-requirements.md#usability).
 
 The CLI owns output formatting. Rover and Map do not print diagnostics. Invalid-input
-handling remains out of scope (OD-005).
+handling remains out of scope for this story; see
+[`MISSION-STORY-005`](#mission-story-005-receive-feedback-for-invalid-input).
 
 **AS A** rover operator
 **I WANT** the CLI to indicate when a movement is blocked
@@ -410,13 +411,12 @@ job completing with status `success`. This is not a fresh Module 6 test run.
 
 ---
 
-## Open Decisions and Constraints
+## Decisions and Constraints
 
-The following architecture decisions remain open and must not be resolved implicitly through these stories:
-
-- OD-001 — Grid boundary behavior
-- OD-003 — Initial position validation
-- OD-005 — Invalid-input handling
+All five tracked decisions are [resolved](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions).
+OD-001 defines the unbounded grid assumption. OD-003 governs occupied starts with otherwise
+valid input; OD-005 governs malformed input before startup. Neither startup rejection is
+an in-mission blocked move.
 
 [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution) and
 [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution) are resolved
@@ -904,10 +904,10 @@ affect this story. Open decisions must not be resolved implicitly through its sc
 
 | OD | Affects this story | Treatment |
 |----|-------------------|-----------|
-| OD-001 | MISSION-BE-002.2: grid boundary behavior when a move-forward would leave the grid | Scenarios use positions that do not reach a grid boundary; boundary behavior is not specified here |
+| OD-001 | MISSION-BE-002.2: grid extent for forward movement | [Resolved as an approved project assumption](../architecture/11-risks-and-technical-debts.md#od-001-resolution): the integer grid is unbounded, negative coordinates are valid, and moving across zero into a clear cell is ordinary movement. There is no grid edge to check; the boundary precondition in `MISSION-STORY-004-S1` imposes no additional restriction. |
 | OD-002 | MISSION-FE-002.1: exact CLI output format for final state | Resolved in the [architecture](../architecture/11-risks-and-technical-debts.md#od-002-resolution): `Final position: (X, Y); orientation: D` |
 | OD-004 | Blocked-movement feedback during sequence execution | [Resolved](../architecture/11-risks-and-technical-debts.md#od-004-resolution); covered by `MISSION-FE-004.1` and `MISSION-INFRA-004.3-S1`, not re-specified here |
-| OD-005 | Error handling for invalid commands in the sequence | Out of scope; deferred to MISSION-STORY-005 |
+| OD-005 | Error handling for invalid commands in the sequence | Resolved; outside this bundle. See [`MISSION-STORY-005`](#mission-story-005-receive-feedback-for-invalid-input) |
 
 **Assumptions:**
 - The command sequence is non-empty and all commands are valid. Invalid-command handling is
@@ -1034,7 +1034,7 @@ for the exact occupied-cell lookup, no movement call, and unchanged rover state.
 ### Decisions and Verification Status
 
 [OD-003 and OD-005](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions)
-remain unresolved. OD-003 applies when the initial rover position coincides with an
+are resolved. OD-003 applies when the initial rover position coincides with an
 obstacle; the scenario explicitly excludes that overlap. Malformed input remains outside
 this valid-input scenario under OD-005. Neither decision blocks this bundle.
 
@@ -1138,8 +1138,9 @@ and the resulting heading. No new valid-start scenario is needed.
 [OD-003](../architecture/11-risks-and-technical-debts.md#od-003-resolution) is an approved
 project decision for occupied starts with otherwise valid input. It does not change
 OD-002 successful output or OD-004 in-mission feedback.
-[OD-005](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions)
-remains unresolved and is outside this story.
+[OD-005](../architecture/11-risks-and-technical-debts.md#od-005-resolution) is resolved
+and applies before the OD-003 startup check. Its implementation and verification are
+tracked separately under [`MISSION-STORY-005`](#mission-story-005-receive-feedback-for-invalid-input).
 
 The [scenario test](../../tests/test_mission_story_001.py) verifies the exact CLI contract
 in a subprocess and observes the dispatch entry point separately in-process.
@@ -1251,10 +1252,157 @@ The verification follow-up changes only the story and inventory Markdown; runtim
 tests, dependencies, and Docker configuration are unchanged from `f4376ca`, so the
 reported local Docker evidence applies without a repeat run.
 
-### Open Decisions
+### Decision Scope
 
-No unresolved decision blocks valid command-sequence input. OD-002 defines the valid
-format, but does not specify the response to an omitted or empty sequence, separators,
-lowercase, or unknown commands. [OD-005](../architecture/11-risks-and-technical-debts.md#architectural-decisions-and-open-questions)
-remains unresolved and is deferred to `MISSION-STORY-005`. Existing parser and controller
-behavior for invalid input is not an approved contract.
+OD-002 defines valid command-sequence input. The resolved
+[OD-005](../architecture/11-risks-and-technical-debts.md#od-005-resolution) defines
+rejection of malformed input, including omitted or invalid command sequences. That
+behavior is outside this valid-input bundle; see
+[`MISSION-STORY-005`](#mission-story-005-receive-feedback-for-invalid-input).
+
+---
+
+## MISSION-STORY-005: Receive Feedback for Invalid Input
+
+**Domain:** MISSION — logical domain within the local CLI\
+**Priority:** Supporting — rank 8\
+**Documentation status:** Approved — Module 6\
+**Implementation status:** Complete OD-005 behavior pending; the existing parser already
+rejects some malformed arguments.\
+**Verification status:** Both scenarios pending; fresh shared local Docker verification
+is blocked in this environment by Docker daemon access.
+
+**AS A** rover operator\
+**I WANT** the CLI to tell me why my input is invalid before the mission starts\
+**SO THAT** I can correct it and retry without any part of the rejected mission running.
+
+**Dependencies:** The valid input contracts in
+[`MISSION-STORY-001`](#mission-story-001-set-initial-rover-position-and-orientation),
+[`MISSION-STORY-003`](#mission-story-003-define-obstacle-positions), and
+[`MISSION-STORY-006`](#mission-story-006-provide-a-command-sequence) define what the CLI
+validates. The OD-003 occupied-start check runs only after validation succeeds.
+
+**Architecture:** [OD-005 Resolution](../architecture/11-risks-and-technical-debts.md#od-005-resolution),
+[FR-1–FR-3](../architecture/01-introduction-and-goals.md#functional-requirements),
+[Input Validation and Error Handling](../architecture/08-cross-cutting-concepts.md#input-validation-and-error-handling),
+and [RISK-002](../architecture/11-risks-and-technical-debts.md#risk-002-malformed-cli-input-reaching-mission-execution).
+
+### Acceptance Criteria — E2E
+
+### SCENARIO 1: Reject malformed CLI arguments before mission startup
+**Scenario ID:** `MISSION-STORY-005-S1`
+
+**GIVEN**
+- The operator prepares a CLI invocation with one of the malformed argument forms below;
+  other arguments are valid.
+
+| Input | Malformed argument forms |
+|---|---|
+| `--position X Y` | Required option missing, wrong number of values, or a non-integer coordinate. Exactly two integers are required; negative coordinates remain valid. |
+| `--orientation D` | Required option missing, missing or extra value, or a value other than `N`, `E`, `S`, or `W`. |
+| `--obstacle X Y` | A supplied occurrence has the wrong number of values or a non-integer coordinate. Omission is valid, and the option is repeatable with exactly two integers per occurrence. |
+| `--commands SEQUENCE` | Required option missing or supplied without a value. Invalid sequence values are covered by S2. |
+| Unsupported arguments | An unknown option, an abbreviated long option (e.g. `--comm` in place of `--commands`), or a stray positional argument. |
+
+**WHEN**
+- The operator invokes the CLI.
+
+**THEN**
+- The CLI rejects the input before mission startup: no OD-003 occupancy check runs and
+  zero commands are dispatched.
+- The process exits with code `2`, leaves `stdout` empty, and writes a human-readable
+  diagnostic identifying the input error to `stderr`, without a traceback.
+- If the requested start would also be occupied, the CLI reports the input error,
+  not the OD-003 startup diagnostic.
+
+### SCENARIO 2: Reject the entire invalid command sequence before dispatch
+**Scenario ID:** `MISSION-STORY-005-S2`
+
+**GIVEN**
+- Position, orientation, and any obstacle arguments are syntactically valid.
+- The `--commands` value is empty or contains something other than uppercase `F`, `L`,
+  or `R`: for example, `f`, `F,R`, `F R`, or `FXR`.
+- In the overlap example, the operator starts at `(2, 3)` facing `N`, supplies an
+  obstacle at `(2, 3)`, and passes `FXR`.
+
+**WHEN**
+- The operator invokes the CLI.
+
+**THEN**
+- The CLI validates the entire command value before startup, rejects the mission
+  without an OD-003 occupancy check, and dispatches zero commands. It neither skips
+  the invalid character to continue nor executes a valid prefix.
+- The process exits with code `2`, leaves `stdout` empty, and writes a human-readable
+  diagnostic to `stderr` without a traceback. The diagnostic contains exactly this
+  stable reason as part of its text:
+
+  ```text
+  --commands must be a non-empty string containing only F, L, and R
+  ```
+
+- In the overlap example, the CLI reports the invalid command sequence, not the
+  OD-003 startup diagnostic.
+
+### Decision Scope and Layer Coverage
+
+- **OD-005** is an approved project decision, not an original kata requirement. Reuse
+  the existing CLI parser and its error path, disable long-option abbreviations, and
+  preserve existing help and repeated-option behavior. The usage banner and
+  implementation-specific wording other than the stable reason are not fixed.
+- **FE (CLI):** Both original scenarios cover validation and the observable exit code
+  and output streams. The CLI owns parsing, validation, and diagnostic formatting;
+  no separate FE sub-story is needed.
+- **BE:** No new component rule or API. The original scenarios require zero startup
+  occupancy checks and zero dispatch for malformed input. The Mission Controller,
+  Rover, and Map retain their existing responsibilities.
+- **Unchanged behavior:** With otherwise valid input and an occupied start,
+  `MISSION-STORY-001-S1` still requires exit `1`, empty `stdout`, and exactly
+  `Invalid initial position: obstacle at (X, Y)` followed by a newline on `stderr`,
+  with zero dispatch. Valid missions still exit `0` with
+  `Final position: (X, Y); orientation: D` followed by a newline on `stdout`.
+  OD-004 feedback remains non-fatal and unchanged: one immediate, flushed `stderr`
+  line per obstacle-blocked forward attempt. No tracked architectural decision remains open.
+
+### INFRA Coverage
+
+| Concern | Shared coverage or applicability |
+|---|---|
+| Deployment / execution | Use the shared [`MISSION-INFRA-004.1` scenarios](#mission-infra-0041-build-the-image-and-run-the-cli-and-pytest-in-local-docker) for the delivery revision. The [Dockerfile](../../Dockerfile), [requirements.txt](../../requirements.txt), and [.dockerignore](../../.dockerignore) match the shared scenarios and the [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps). |
+| Data store / state | No new storage requirement. Reuse `MISSION-INFRA-002.2-S1` and `MISSION-INFRA-004.2-S1` for accepted missions. Rejection occurs before mission startup; [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) still requires a single local Python CLI with in-memory state and no external runtime services or third-party runtime dependencies. |
+| Event handling | Not applicable. [Command Processing](../architecture/08-cross-cutting-concepts.md#command-processing) is synchronous within one process. |
+| Monitoring / observability | The two original scenarios cover local rejection diagnostics. Reuse `MISSION-INFRA-002.4-S1` and `MISSION-INFRA-004.3-S1` for existing local observability of valid missions. No new monitoring service or standalone INFRA scenario applies. |
+
+Record separate results for the mandatory Module 6 local Docker checks (Issue #13):
+
+| Shared scenario | Delivery verification | Current evidence |
+|---|---|---|
+| `MISSION-INFRA-004.1-S2` | Run `docker build -t kata-tests .` from the repository root; confirm exit `0`, installation of the declared test dependencies, and the local `kata-tests` image. pytest is a test dependency only. | Blocked: local Docker socket access denied; build not run. |
+| `MISSION-INFRA-004.1-S1` | Run `docker run --rm --network none kata-tests python mars_rover.py --position 0 0 --orientation N --commands FRF --obstacle 0 1`; confirm exit `0` and `stdout` includes `Final position: (1, 0); orientation: E`. This is the valid-mission baseline, not a malformed-input check. | Blocked: local Docker socket access denied; direct CLI not run. |
+| `MISSION-INFRA-004.1-S3` | Run `docker run --rm kata-tests` with no override; confirm the default `python -m pytest tests/ -v --tb=short` collects at least one test, runs the suite, reports results, and returns pytest's exit code. | Blocked: local Docker socket access denied; containerized pytest not run. |
+
+Host runs, CI, and prior delivery results do not replace these local checks. Containerized
+pytest does not replace the separate network-disabled direct CLI run.
+
+### Traceability
+
+| Scenario or reference | Parent story | Architecture evidence |
+|---|---|---|
+| `MISSION-STORY-005-S1` | `MISSION-STORY-005` | [OD-005](../architecture/11-risks-and-technical-debts.md#od-005-resolution), [FR-1–FR-3](../architecture/01-introduction-and-goals.md#functional-requirements), [Input Validation and Error Handling](../architecture/08-cross-cutting-concepts.md#input-validation-and-error-handling), [RISK-002](../architecture/11-risks-and-technical-debts.md#risk-002-malformed-cli-input-reaching-mission-execution) |
+| `MISSION-STORY-005-S2` | `MISSION-STORY-005` | [OD-005](../architecture/11-risks-and-technical-debts.md#od-005-resolution), [OD-003](../architecture/11-risks-and-technical-debts.md#od-003-resolution), [Input Validation and Error Handling](../architecture/08-cross-cutting-concepts.md#input-validation-and-error-handling), [Mission Controller](../architecture/05-building-block-view.md#mission-controller) |
+| `MISSION-STORY-001-S1` | `MISSION-STORY-001` | [OD-003](../architecture/11-risks-and-technical-debts.md#od-003-resolution) — occupied-start rejection for otherwise valid input |
+| `MISSION-STORY-002-S1`, `MISSION-STORY-002-S2`, `MISSION-INFRA-002.2-S1`, `MISSION-INFRA-002.4-S1` | `MISSION-STORY-002` | [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution), [State Management](../architecture/08-cross-cutting-concepts.md#state-management), [QS-U1](../architecture/10-quality-requirements.md#usability) — existing valid-mission behavior, state, and output |
+| `MISSION-STORY-003-S1` | `MISSION-STORY-003` | [OD-001](../architecture/11-risks-and-technical-debts.md#od-001-resolution), [OD-002](../architecture/11-risks-and-technical-debts.md#od-002-resolution) — valid negative coordinates and repeatable obstacle input |
+| `MISSION-FE-004.1-S1` through `MISSION-FE-004.1-S3`, `MISSION-INFRA-004.3-S1` | `MISSION-STORY-004` | [OD-004](../architecture/11-risks-and-technical-debts.md#od-004-resolution), [QS-U2](../architecture/10-quality-requirements.md#usability) — unchanged blocked-movement feedback |
+| `MISSION-INFRA-004.1-S2`, `MISSION-INFRA-004.1-S1`, `MISSION-INFRA-004.1-S3`, `MISSION-INFRA-004.2-S1` | `MISSION-STORY-004` | [Deployment Steps](../architecture/07-deployment-view.md#deployment-steps), [Map](../architecture/05-building-block-view.md#map), [ADR-001](../architecture/09-architecture-decisions.md#adr-001-use-python-cli-with-in-memory-state) — shared Docker checks and in-memory obstacle state |
+
+### Verification Evidence and Gaps
+
+| Coverage | Existing code and test assertions | Pending verification |
+|---|---|---|
+| S1 — partial behavior; no direct test coverage | [`mars_rover.py`](../../mars_rover.py) parses arguments before startup and already rejects many malformed arguments, but its parser still accepts long-option abbreviations. | Add focused CLI cases for the S1 argument forms. Assert exit `2`, empty `stdout`, a meaningful `stderr` diagnostic, and no traceback without pinning parser banners. |
+| S2 — missing behavior and coverage | The CLI passes the command value through without validating it before the occupancy check. [`MissionController.execute`](../../mission_controller.py) processes recognized characters and has no rejection branch for unrecognized ones. Existing tests of valid command dispatch are not evidence of rejection. | Add focused CLI cases for invalid values, including a valid prefix and occupied-start overlap. Assert exit `2`, empty `stdout`, the stable reason on `stderr`, and no traceback. |
+| S1 and S2 — startup precedence and zero dispatch not verified | The [OD-003 test](../../tests/test_mission_story_001.py) asserts exit `1`, exact `stderr`, empty `stdout`, and zero calls to `MissionController.execute` for an occupied start with valid input. It does not exercise OD-005 or observe skipped occupancy checks. | Observe the occupancy-check and dispatch entry points in focused tests and assert zero calls, including for malformed input with an occupied start. Do not infer these guarantees from process output alone. |
+| Existing behavior — reuse regression evidence | [Valid CLI runs](../../tests/test_mission_story_002.py) assert exit `0` and exact successful `stdout`; the clear route asserts empty `stderr`. [Blocked-movement tests](../../tests/test_mission_fe_004_1.py) assert exact ordered diagnostics and flush timing, and the [negative-coordinate test](../../tests/test_mission_story_003.py) covers valid negative coordinates and repeated obstacles. | Reuse these tests and the OD-003 test. Add focused compatibility assertions only for uncovered help and repeated-option behavior; do not require new exact parser or help wording. |
+
+This review inspected code, test assertions, and Docker configuration. No OD-005
+acceptance tests or delivery Docker checks were run, and prior results do not verify OD-005.

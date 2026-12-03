@@ -75,7 +75,9 @@ queries; the Mission Controller coordinates them. See
 
 [OD-001](../architecture/11-risks-and-technical-debts.md#od-001-resolution) records the
 unbounded integer grid as an approved project assumption, not an explicit kata requirement.
-OD-003 and OD-005 remain open and outside this valid-input scenario.
+[OD-003](../architecture/11-risks-and-technical-debts.md#od-003-resolution) and
+[OD-005](../architecture/11-risks-and-technical-debts.md#od-005-resolution) are resolved
+and outside this valid-input scenario. OD-005 implementation and verification remain pending.
 
 **Coverage-only GREEN:** Both `ROVER-STORY-001-S1` examples passed on their first run
 against the existing implementation in `a0878a5`. The test asserts exit code `0` and
@@ -179,8 +181,11 @@ and [mixed-command CLI tests](../../tests/test_mission_story_002.py) for continu
 
 ### Decisions and Verification Status
 
-No open decision blocks valid rotation. OD-001 does not affect a turn in place; OD-003
-and OD-005 remain open and outside this story. Runtime Scenario 3's “returns confirmation”
+No open decision blocks valid rotation. OD-001 does not affect a turn in place;
+[OD-003](../architecture/11-risks-and-technical-debts.md#od-003-resolution) and
+[OD-005](../architecture/11-risks-and-technical-debts.md#od-005-resolution) are resolved
+and outside this story. OD-005 implementation and verification remain pending.
+Runtime Scenario 3's “returns confirmation”
 does not specify a separate CLI message or API result; this bundle reuses the final state
 defined by OD-002.
 

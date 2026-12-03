@@ -169,8 +169,8 @@ Mars Rover System Quality
 |----|-------|
 | **Quality attribute** | Usability |
 | **Scenario** | The application finishes processing a command sequence. |
-| **Expected response** | The resulting rover position and orientation are printed in a human-readable format. |
-| **Verification** | Manual or automated test: run the application with known inputs and assert the output is readable and correctly represents the final rover state. The exact output format remains an implementation decision. |
+| **Expected response** | The CLI prints `Final position: (X, Y); orientation: D` followed by a newline on `stdout`, as specified by [OD-002](11-risks-and-technical-debts.md#od-002-resolution). |
+| **Verification** | Run a valid mission with a known outcome and compare `stdout` with the exact line, including the final coordinates, heading, and trailing newline. The existing [`MISSION-FE-002.1-S1` test](../../tests/test_mission_fe_002_1.py) checks this contract. |
 
 | ID | QS-U2 |
 |----|-------|
