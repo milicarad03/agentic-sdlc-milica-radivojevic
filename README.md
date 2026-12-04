@@ -11,6 +11,21 @@ Software Factory**. It brings together the course work on Git, architecture,
 requirements, CI/CD, and test-driven and behavior-driven development.
 Final delivery is tracked in [issue #13](https://github.com/milicarad03/agentic-sdlc-milica-radivojevic/issues/13).
 
+## Course progress
+
+| Module | Status |
+|---|---|
+| Module 1 — Git workflow | Completed |
+| Module 2 — Architecture | Completed |
+| Module 3 — Requirements | Completed |
+| Module 4 — CI/CD | Completed |
+| Module 5 — TDD/BDD | Completed; implementation merged in PR #12 |
+| Module 6 — Final project | Implementation complete; final delivery and review tracked in issue #13 |
+
+The completion status refers to delivered project work. Historical TDD
+limitations and verification evidence are recorded in
+[Project Verification](docs/verification.md).
+
 ## Features
 
 - Navigate an unbounded integer grid, including negative coordinates.
@@ -97,6 +112,27 @@ With no command override, the container runs
 delivered suite has 52 test cases. Running it does not replace the separate
 network-disabled CLI check above.
 
+### Interactive demo
+
+From the repository root on Linux, run `bash scripts/demo.sh`. The menu covers
+normal movement, obstacle avoidance, input rejection, crossing zero, turning
+in place, and repeated blocks with multiple obstacles. Choose **10** to enter
+your own starting coordinates, heading, commands, and obstacle coordinates
+(enter `0` for no obstacles).
+
+Missions run with networking disabled. The demo shows each command, its actual
+output, and its exit code before returning to the menu. Successful missions
+with a compact coordinate range also show initial and final ASCII grids on the
+same viewport, with heading arrows, obstacles, coordinates, and a command
+legend. The final state is taken from the actual CLI output; no route is
+simulated. Colors are optional, and large coordinate ranges fall back to text.
+
+Choose **11** for the project overview, CI/CD evidence, live documentation
+links, and a suggested presentation order. Choose **5** to run all tests or
+**6** to rebuild `kata-tests:demo` after updating the checkout. The script builds
+the image if it is missing and offers to use `sudo` if it cannot access the
+daemon. No host Python is required.
+
 ## CLI reference
 
 | Argument | Accepted values |
@@ -156,9 +192,7 @@ Host Python is optional and is not needed for the Docker steps.
 - [Story inventory](docs/user-stories/README.md): eight stories and 29 unique
   acceptance scenarios, with [Mission](docs/user-stories/mission-management.md)
   and [Rover](docs/user-stories/rover.md) story bundles
-- **GitHub Pages — deployment pending:** Expected URL:
-  <https://milicarad03.github.io/agentic-sdlc-milica-radivojevic/>.
-  Use the repository links above until the site is deployed.
+- [Live Sphinx documentation on GitHub Pages](https://milicarad03.github.io/agentic-sdlc-milica-radivojevic/)
 
 ## Author and license
 
